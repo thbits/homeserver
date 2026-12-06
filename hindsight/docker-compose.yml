@@ -13,7 +13,7 @@ services:
       - internal
   hindsight:
     container_name: hindsight
-    image: ghcr.io/vectorize-io/hindsight:1.2.1-slim@sha256:1faf0879dd772921f2393af57b3f192706b2563f46ad218fc795891b7496d874
+    image: ghcr.io/vectorize-io/hindsight:1.3.1-slim@sha256:cd4ea0b04ab33969dfd04fe23a06e8f450d2a05299a5966437268e48ad6a40b1
     restart: unless-stopped
     depends_on:
       - hindsight-db
