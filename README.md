@@ -508,8 +508,8 @@ trackers) and Cleanuparr (never re-checks hardlinks before deleting; skips torre
 queue). qui re-reads the link count from disk right before every delete, and treats an unreadable count
 as "don't match".
 
-Rules live in `${DATADIR}/qui/config/qui.db` (backed up). Scope is categories `radarr`/`sonarr` only, so
-manual downloads are never touched:
+Rules live in `${DATADIR}/qui/config/qui.db` (backed up). Scope is categories `radarr`/`sonarr` and
+their cross-seeds `radarr.cross`/`sonarr.cross` only, so manual downloads are never touched:
 
 | # | Workflow | Matches | Action |
 | - | -------- | ------- | ------ |
@@ -527,8 +527,9 @@ Delete rules were first run in dry-run mode; check **Automations → Activity** 
 - **Seed limits must come from qui only.** Prowlarr's per-indexer *Seed Time/Ratio* are blank and
   Sonarr/Radarr *Remove Completed* is **off**. If either comes back, torrents stop at the old goal —
   and a stopped torrent stops accruing seeding time, so it never reaches the delete threshold either.
-- **The mount must match qBittorrent exactly** (`${DATADIR}/library/torrents:/data/torrents`). A
-  different path or an overlay/FUSE mount makes every torrent look unlinked.
+- **The mount is the library parent** (`${DATADIR}/library:/data`), so qui sees `/data/torrents` at the
+  same path as qBittorrent and `/data/media` for Dir Scan. Keep it one mount: overlapping mounts (or an
+  overlay/FUSE mount) give wrong link counts and make every torrent look unlinked.
 - **The *arr recycle bin delays cleanup by 7 days.** A recycled file still holds the hardlink, so the
   torrent counts as linked until the recycle-bin cleanup runs.
 - **A failed import looks like deleted media.** A torrent that never got imported has no library link,
@@ -538,6 +539,23 @@ Delete rules were first run in dry-run mode; check **Automations → Activity** 
 - **Maintainerr also removes torrents** when it deletes media (see section 8): with no seeding goal set it
   falls back to *ratio 0.5 after 23 h* or *14 days*, which can undercut a tracker minimum. Leave
   Maintainerr's download client unset so qui is the only thing that removes torrents.
+
+#### Cross-seed
+
+qui seeds content you already have on the other private trackers too — no download, no extra disk.
+Indexers come from Prowlarr (**Settings → Indexers**: seedpool, OnlyEncodes, HD-Torrents, BitHDTV; the
+public ones are left out). Sonarr/Radarr are linked under **Settings → Integrations** for ID lookups.
+
+- **Hardlink mode, no fallback.** Every cross-seed is a hardlink tree under `/data/torrents/cross-seed`,
+  so the library is never written to and the cleanup workflows above treat cross-seeds like any other
+  torrent (they lose their library link when the media is deleted).
+- **Categories** get the `.cross` suffix, so Sonarr/Radarr never import them.
+- **Sources:** completion search (every finished download), a daily Library Scan of the last 14 days,
+  and Dir Scan of `/data/media/movies` and `/data/media/tv` (full matches only, flexible file names —
+  the *arrs rename files) for media whose original torrent is long gone.
+
+Other qui features in use: tracker **reannounce** for stalled new uploads, tracker **display names**,
+and a daily **orphan scan** in preview-only mode (auto-cleanup off — confirm deletions in the UI).
 
 ### Required Ports
 

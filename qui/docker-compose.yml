@@ -16,7 +16,7 @@ services:
       - QUI__ALLOWED_HOSTS=qui.${DOMAIN_NAME},qui
     volumes:
       - ${DATADIR}/qui/config:/config
-      - ${DATADIR}/library/torrents:/data/torrents
+      - ${DATADIR}/library:/data
     labels:
       - traefik.enable=true
       - traefik.http.routers.qui.rule=Host(`qui.${DOMAIN_NAME}`)
