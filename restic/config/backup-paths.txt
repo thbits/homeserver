@@ -32,6 +32,7 @@
 /data/pihole
 /data/prowlarr
 /data/qbittorrent
+/data/qui/config
 /data/radarr
 /data/recyclarr
 /data/restic

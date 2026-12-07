@@ -461,9 +461,10 @@ cleanup resolves paths as the *arrs report them, so a different mount point sile
   Jellyfin never indexes it, and on the same filesystem so deletes are instant renames not copies.
   **Note the trade-off:** a recycled file still occupies the disk, so space is not truly reclaimed until
   the 7-day cleanup runs. That is the reason the window is 7 days and not 30.
-- **Wire up qBittorrent** (`Settings → Download Client`). Without it, a file still seeding won't free
-  space when deleted. With it, Maintainerr honours the client's seeding goal, falls back to
-  `download_client_fallback_ratio` (default 0.5) when no limit is set, and skips cross-seeded torrents.
+- **Do not wire up qBittorrent** (`Settings → Download Client` stays empty). qui owns torrent removal
+  (section 9): once Maintainerr deletes the media, qui removes the torrent after that tracker's minimum
+  seed time. Maintainerr's own removal ignores tracker minimums — with no seeding goal set (qui sets every
+  *arr torrent to unlimited) it removes at ratio 0.5 after 23 h, which can be a hit-and-run.
 - **Exclusions work via a rule condition, not the settings toggle.** Every rule group leads with
   `tags not contains dnd` (`Radarr.tags` for movies, `Sonarr.tags` for seasons), so tagging `dnd` in the
   *arr protects an item across **all** tiers at once. Tagging a *series* protects every one of its
@@ -488,6 +489,52 @@ than the relaxed one, just broader:
 
 Set `arrDiskPath` per rule (`/data/media/movies`, `/data/media/tv`) so it reads that root folder instead
 of aggregating across every path the *arr reports.
+
+### 9. qui Configuration
+
+qBittorrent web UI plus the automations that decide how long torrents seed, at
+`https://qui.${DOMAIN_NAME}` (behind Authelia *and* qui's own login).
+
+**Policy: seed for as long as the media is in the library, then clean up.** Sonarr/Radarr import with
+hardlinks, so a torrent's file has a second link in `media/` until the *arr deletes it. qui reads the link
+count and only removes torrents whose library link is gone — and only after the tracker's minimum seed
+time, so a delete never becomes a hit-and-run.
+
+Chosen over qbit_manage (YAML-only, its unregistered cleanup has deleted live torrents on private
+trackers) and Cleanuparr (never re-checks hardlinks before deleting; skips torrents still in an *arr
+queue). qui re-reads the link count from disk right before every delete, and treats an unreadable count
+as "don't match".
+
+Rules live in `${DATADIR}/qui/config/qui.db` (backed up). Scope is categories `radarr`/`sonarr` only, so
+manual downloads are never touched:
+
+| # | Workflow | Matches | Action |
+| - | -------- | ------- | ------ |
+| 1 | Seed forever (Sonarr/Radarr) | every *arr torrent | ratio and seed-time limit → unlimited |
+| 2 | Remove deleted media: seedpool + OnlyEncodes | no library link, seeded ≥ 11 days | delete (preserve cross-seeds) |
+| 3 | Remove deleted media: other private trackers | no library link, private, seeded ≥ 15 days | delete (preserve cross-seeds) |
+| 4 | Remove deleted media: public trackers | no library link, public, seeded ≥ 3 days | delete (preserve cross-seeds) |
+| 5 | Remove unregistered torrents | tracker says the torrent is gone | delete (preserve cross-seeds) |
+
+"No library link" is `Hardlink scope is not outside_qbittorrent` plus `Has skipped files is false`.
+Delete rules were first run in dry-run mode; check **Automations → Activity** before loosening any of them.
+
+#### Gotchas
+
+- **Seed limits must come from qui only.** Prowlarr's per-indexer *Seed Time/Ratio* are blank and
+  Sonarr/Radarr *Remove Completed* is **off**. If either comes back, torrents stop at the old goal —
+  and a stopped torrent stops accruing seeding time, so it never reaches the delete threshold either.
+- **The mount must match qBittorrent exactly** (`${DATADIR}/library/torrents:/data/torrents`). A
+  different path or an overlay/FUSE mount makes every torrent look unlinked.
+- **The *arr recycle bin delays cleanup by 7 days.** A recycled file still holds the hardlink, so the
+  torrent counts as linked until the recycle-bin cleanup runs.
+- **A failed import looks like deleted media.** A torrent that never got imported has no library link,
+  so it is removed after its tracker minimum. Fix stuck imports within that window.
+- **qui caches link counts for up to 10 minutes**, so a library delete is noticed on the first run after
+  that.
+- **Maintainerr also removes torrents** when it deletes media (see section 8): with no seeding goal set it
+  falls back to *ratio 0.5 after 23 h* or *14 days*, which can undercut a tracker minimum. Leave
+  Maintainerr's download client unset so qui is the only thing that removes torrents.
 
 ### Required Ports
 
