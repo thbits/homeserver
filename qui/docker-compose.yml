@@ -9,21 +9,12 @@ services:
       - UMASK=002
       - QUI__SESSION_COOKIE_SECURE=true
       - QUI__LOG_LEVEL=INFO
-      # Renovate pins the version, so the in-app updater would only fight it.
       - QUI__DISABLE_SELF_UPDATE=true
-      # Authelia (forward-auth on the Traefik router) is the only login. qui's own
-      # login is off for the Docker `internal` network: Traefik and the homepage
-      # widget reach qui from there, and nothing publishes qui's port on the host.
-      # Same trust boundary qBittorrent already uses (its auth-bypass whitelist).
       - QUI__AUTH_DISABLED=true
       - QUI__AUTH_DISABLED_ALLOWED_CIDRS=172.20.1.0/24
-      # Owner accepted the risk (2026-12-07): Authelia guards every request.
-      # See https://getqui.com/docs/configuration/reference#authentication
       - QUI__I_ACKNOWLEDGE_THIS_IS_A_BAD_IDEA=true
     volumes:
       - ${DATADIR}/qui/config:/config
-      # Hardlink detection reads the files at the exact paths qBittorrent reports,
-      # so this must stay identical to the qBittorrent mount.
       - ${DATADIR}/library/torrents:/data/torrents
     labels:
       - traefik.enable=true
