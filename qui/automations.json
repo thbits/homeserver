@@ -1,0 +1,186 @@
+{
+  "_note": "Export of qui automation rules (instance qBittorrent). Restore: Automations -> Import, paste one rule at a time, then enable it. Imported rules start disabled.",
+  "rules": [
+    {
+      "name": "Seed forever (Sonarr/Radarr)",
+      "trackerPattern": "*",
+      "conditions": {
+        "schemaVersion": "1",
+        "shareLimits": {
+          "enabled": true,
+          "ratioLimit": -1,
+          "seedingTimeMinutes": -1,
+          "condition": {
+            "field": "CATEGORY",
+            "operator": "MATCHES",
+            "value": "^(radarr|sonarr)(\\.cross)?$"
+          }
+        }
+      },
+      "enabled": true,
+      "dryRun": false,
+      "notify": false,
+      "sortOrder": 1
+    },
+    {
+      "name": "Remove deleted media: seedpool + OnlyEncodes (11d)",
+      "trackerPattern": "seedpool.org,onlyencodes.cc",
+      "conditions": {
+        "schemaVersion": "1",
+        "delete": {
+          "enabled": true,
+          "mode": "deleteWithFilesPreserveCrossSeeds",
+          "condition": {
+            "operator": "AND",
+            "conditions": [
+              {
+                "field": "CATEGORY",
+                "operator": "MATCHES",
+                "value": "^(radarr|sonarr)(\\.cross)?$"
+              },
+              {
+                "field": "HARDLINK_SCOPE",
+                "operator": "NOT_EQUAL",
+                "value": "outside_qbittorrent"
+              },
+              {
+                "field": "HAS_SKIPPED_FILES",
+                "operator": "EQUAL",
+                "value": "false"
+              },
+              {
+                "field": "SEEDING_TIME",
+                "operator": "GREATER_THAN_OR_EQUAL",
+                "value": "950400"
+              }
+            ]
+          }
+        }
+      },
+      "enabled": true,
+      "dryRun": false,
+      "notify": false,
+      "sortOrder": 2
+    },
+    {
+      "name": "Remove deleted media: other private trackers (15d)",
+      "trackerPattern": "*",
+      "conditions": {
+        "schemaVersion": "1",
+        "delete": {
+          "enabled": true,
+          "mode": "deleteWithFilesPreserveCrossSeeds",
+          "condition": {
+            "operator": "AND",
+            "conditions": [
+              {
+                "field": "CATEGORY",
+                "operator": "MATCHES",
+                "value": "^(radarr|sonarr)(\\.cross)?$"
+              },
+              {
+                "field": "HARDLINK_SCOPE",
+                "operator": "NOT_EQUAL",
+                "value": "outside_qbittorrent"
+              },
+              {
+                "field": "HAS_SKIPPED_FILES",
+                "operator": "EQUAL",
+                "value": "false"
+              },
+              {
+                "field": "PRIVATE",
+                "operator": "EQUAL",
+                "value": "true"
+              },
+              {
+                "field": "SEEDING_TIME",
+                "operator": "GREATER_THAN_OR_EQUAL",
+                "value": "1296000"
+              }
+            ]
+          }
+        }
+      },
+      "enabled": true,
+      "dryRun": false,
+      "notify": false,
+      "sortOrder": 3
+    },
+    {
+      "name": "Remove deleted media: public trackers (3d)",
+      "trackerPattern": "*",
+      "conditions": {
+        "schemaVersion": "1",
+        "delete": {
+          "enabled": true,
+          "mode": "deleteWithFilesPreserveCrossSeeds",
+          "condition": {
+            "operator": "AND",
+            "conditions": [
+              {
+                "field": "CATEGORY",
+                "operator": "MATCHES",
+                "value": "^(radarr|sonarr)(\\.cross)?$"
+              },
+              {
+                "field": "HARDLINK_SCOPE",
+                "operator": "NOT_EQUAL",
+                "value": "outside_qbittorrent"
+              },
+              {
+                "field": "HAS_SKIPPED_FILES",
+                "operator": "EQUAL",
+                "value": "false"
+              },
+              {
+                "field": "PRIVATE",
+                "operator": "EQUAL",
+                "value": "false"
+              },
+              {
+                "field": "SEEDING_TIME",
+                "operator": "GREATER_THAN_OR_EQUAL",
+                "value": "259200"
+              }
+            ]
+          }
+        }
+      },
+      "enabled": true,
+      "dryRun": false,
+      "notify": false,
+      "sortOrder": 4
+    },
+    {
+      "name": "Remove unregistered torrents",
+      "trackerPattern": "*",
+      "conditions": {
+        "schemaVersion": "1",
+        "delete": {
+          "enabled": true,
+          "mode": "deleteWithFilesPreserveCrossSeeds",
+          "condition": {
+            "operator": "AND",
+            "conditions": [
+              {
+                "field": "CATEGORY",
+                "operator": "MATCHES",
+                "value": "^(radarr|sonarr)(\\.cross)?$"
+              },
+              {
+                "field": "IS_UNREGISTERED",
+                "operator": "EQUAL",
+                "value": "true"
+              }
+            ]
+          }
+        }
+      },
+      "enabled": true,
+      "dryRun": false,
+      "notify": false,
+      "sortOrder": 5
+    }
+  ]
+}
