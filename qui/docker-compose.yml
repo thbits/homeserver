@@ -17,9 +17,9 @@ services:
       # Same trust boundary qBittorrent already uses (its auth-bypass whitelist).
       - QUI__AUTH_DISABLED=true
       - QUI__AUTH_DISABLED_ALLOWED_CIDRS=172.20.1.0/24
-      # TODO(owner): add qui's auth-disable acknowledgement here yourself, see
-      # https://getqui.com/docs/configuration/reference#authentication
-      # Until it is set, qui keeps its built-in login enabled.
+      # Owner accepted the risk (2026-12-07): Authelia guards every request.
+      # See https://getqui.com/docs/configuration/reference#authentication
+      - QUI__I_ACKNOWLEDGE_THIS_IS_A_BAD_IDEA=true
     volumes:
       - ${DATADIR}/qui/config:/config
       # Hardlink detection reads the files at the exact paths qBittorrent reports,
