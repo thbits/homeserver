@@ -1,0 +1,52 @@
+services:
+  qui:
+    image: ghcr.io/autobrr/qui:v1.37.0@sha256:73e662791712a01dd1f7565b21792a406e3478f7257937e9e0bb110614cc4075
+    container_name: qui
+    environment:
+      - PUID=${PUID}
+      - PGID=${PGID}
+      - TZ=${TIMEZONE}
+      - UMASK=002
+      - QUI__SESSION_COOKIE_SECURE=true
+      - QUI__LOG_LEVEL=INFO
+      # Renovate pins the version, so the in-app updater would only fight it.
+      - QUI__DISABLE_SELF_UPDATE=true
+      # Authelia (forward-auth on the Traefik router) is the only login. qui's own
+      # login is off for the Docker `internal` network: Traefik and the homepage
+      # widget reach qui from there, and nothing publishes qui's port on the host.
+      # Same trust boundary qBittorrent already uses (its auth-bypass whitelist).
+      - QUI__AUTH_DISABLED=true
+      - QUI__AUTH_DISABLED_ALLOWED_CIDRS=172.20.1.0/24
+      # Owner accepted the risk (2026-12-07): Authelia guards every request.
+      # See https://getqui.com/docs/configuration/reference#authentication
+      - QUI__I_ACKNOWLEDGE_THIS_IS_A_BAD_IDEA=true
+    volumes:
+      - ${DATADIR}/qui/config:/config
+      # Hardlink detection reads the files at the exact paths qBittorrent reports,
+      # so this must stay identical to the qBittorrent mount.
+      - ${DATADIR}/library/torrents:/data/torrents
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.qui.rule=Host(`qui.${DOMAIN_NAME}`)
+      - traefik.http.routers.qui.entrypoints=websecure
+      - traefik.http.routers.qui.tls=true
+      - traefik.http.routers.qui.tls.certresolver=myclouddns
+      - traefik.http.services.qui.loadbalancer.server.port=7476
+      - traefik.http.routers.qui.middlewares=geoblock@file,crowdsec-bouncer@docker,authelia-forwardauth@docker
+      - homepage.group=Servarr
+      - homepage.name=qui
+      - homepage.icon=qui.png
+      - homepage.href=http://qui.${DOMAIN_NAME}/
+      - homepage.description=qBittorrent UI and seeding automations
+      - homepage.widget.type=qui
+      - homepage.widget.url=http://qui:7476
+      - homepage.widget.key=${QUI_API_KEY}
+      - homepage.widget.instance=1
+      - homepage.widget.fields=["seed", "upload", "ratio", "freeSpace"]
+    restart: unless-stopped
+    networks:
+      - internal
+
+networks:
+  internal:
+    external: true
