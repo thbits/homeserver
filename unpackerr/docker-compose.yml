@@ -4,7 +4,7 @@ services:
     container_name: unpackerr
     volumes:
       - ${DATADIR}/unpackerr/logs:/logs
-      - ${DATADIR}/library/torrents:/torrents
+      - ${DATADIR}/library/torrents:/data/torrents
     restart: unless-stopped
     environment:
       - TZ=${TIMEZONE}
