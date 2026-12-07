@@ -11,7 +11,6 @@
   platformAutomerge: true,
   prConcurrentLimit: 10,
   ignoreDeps: [
-    'lscr.io/linuxserver/jellyfin',
     'ghcr.io/elfhosted/newtarr',
   ],
   packageRules: [
@@ -80,6 +79,24 @@
       automerge: true,
       automergeType: 'pr',
       automergeStrategy: 'squash',
+    },
+    {
+      description: 'linuxserver jellyfin tags look like 12.4ubu2604-ls62: ignore the ubuNNNN base suffix, treat -lsNN as a build number (build-only bumps are patch updates). Plain/legacy and nightly tags do not match and are ignored.',
+      matchPackageNames: [
+        'lscr.io/linuxserver/jellyfin',
+      ],
+      versioning: 'regex:^(?<major>\\d+)\\.(?<minor>\\d+)(?:\\.(?<patch>\\d+))?(?:ubu\\d+)?-ls(?<build>\\d+)$',
+    },
+    {
+      description: 'Jellyfin minor releases (12.x) can carry DB migrations and lscr.io has no release timestamps (so minimumReleaseAge never applies): open a PR instead of auto-merging. linuxserver rebuilds (-lsNN, patch) still auto-merge.',
+      matchPackageNames: [
+        'lscr.io/linuxserver/jellyfin',
+      ],
+      matchUpdateTypes: [
+        'minor',
+      ],
+      automerge: false,
+      platformAutomerge: false,
     },
   ],
   ignoreTests: true,
