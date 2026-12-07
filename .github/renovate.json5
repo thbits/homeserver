@@ -3,24 +3,36 @@
   extends: [
     'config:best-practices',
   ],
-  prHourlyLimit: 0,
+  timezone: 'Asia/Jerusalem',
+  // Renovate only creates and merges PRs on Sundays.
   schedule: [
     'after 6am and before 4pm on sunday',
   ],
-  timezone: 'Asia/Jerusalem',
-  platformAutomerge: true,
+  automergeSchedule: [
+    'after 6am and before 4pm on sunday',
+  ],
+  prHourlyLimit: 0,
   prConcurrentLimit: 10,
+  // Renovate merges its own PRs, and only once every status check on the PR is
+  // green: that includes the `release-age` check (.github/workflows/release-age.yml),
+  // which holds a PR until its images are old enough. GitHub's own auto-merge
+  // stays off because main has no required checks, so it would merge at once.
+  automergeType: 'pr',
+  automergeStrategy: 'squash',
+  platformAutomerge: false,
+  ignoreTests: false,
+  // Create branches only after minimumReleaseAge has passed, so the release-age
+  // 'pending' status check never blocks PR creation.
+  internalChecksFilter: 'strict',
+  // Only Docker Hub exposes release timestamps (and not for repos with >1000
+  // tags). Since Renovate 42 the default (timestamp-required) holds every update
+  // without one forever. Let them through here: the `release-age` status check
+  // enforces the same waits for them.
+  minimumReleaseAgeBehaviour: 'timestamp-optional',
   ignoreDeps: [
     'ghcr.io/elfhosted/newtarr',
   ],
   packageRules: [
-    {
-      description: 'linuxserver qbittorrent has a stale 20.04.1 tag (old base-image versioning); stay on the real 5.x line.',
-      matchPackageNames: [
-        'lscr.io/linuxserver/qbittorrent',
-      ],
-      allowedVersions: '<6',
-    },
     {
       description: 'Use docker versioning for all Docker Compose images: it handles the v-prefix, zero-padded calver months (pihole 2026.04.0), and treats variant suffixes like trawl -baseline as incompatible.',
       matchManagers: [
@@ -30,55 +42,43 @@
         'docker',
       ],
       versioning: 'docker',
+      commitMessagePrefix: 'deps(compose):',
     },
     {
-      description: 'Docker Compose major image updates',
-      matchManagers: [
-        'docker-compose',
-      ],
-      matchDatasources: [
-        'docker',
-      ],
-      commitMessagePrefix: 'deps(compose):',
+      description: 'Patch updates (and digest/rebuild updates): wait 3 days, then auto-merge.',
       matchUpdateTypes: [
-        'major',
+        'patch',
+        'digest',
+        'pinDigest',
       ],
-      minimumReleaseAge: '21 days',
-      automerge: false,
-      platformAutomerge: false,
+      minimumReleaseAge: '3 days',
+      automerge: true,
+      addLabels: ['release-age/3d'],
     },
     {
-      description: 'Auto-merge Docker Compose minor updates',
-      matchManagers: [
-        'docker-compose',
-      ],
-      matchDatasources: [
-        'docker',
-      ],
-      commitMessagePrefix: 'deps(compose):',
+      description: 'Minor updates: wait 7 days, then auto-merge.',
       matchUpdateTypes: [
         'minor',
       ],
       minimumReleaseAge: '7 days',
       automerge: true,
-      automergeType: 'pr',
-      automergeStrategy: 'squash',
+      addLabels: ['release-age/7d'],
     },
     {
-      description: 'Auto-merge Docker Compose patch updates',
-      matchManagers: [
-        'docker-compose',
-      ],
-      matchDatasources: [
-        'docker',
-      ],
-      commitMessagePrefix: 'deps(compose):',
+      description: 'Major updates: wait 30 days, then open a PR to merge manually.',
       matchUpdateTypes: [
-        'patch',
+        'major',
       ],
-      automerge: true,
-      automergeType: 'pr',
-      automergeStrategy: 'squash',
+      minimumReleaseAge: '30 days',
+      automerge: false,
+      addLabels: ['release-age/30d'],
+    },
+    {
+      description: 'linuxserver qbittorrent has a stale 20.04.1 tag (old base-image versioning); stay on the real 5.x line.',
+      matchPackageNames: [
+        'lscr.io/linuxserver/qbittorrent',
+      ],
+      allowedVersions: '<6',
     },
     {
       description: 'linuxserver jellyfin tags look like 12.4ubu2604-ls62: ignore the ubuNNNN base suffix, treat -lsNN as a build number (build-only bumps are patch updates). Plain/legacy and nightly tags do not match and are ignored.',
@@ -96,15 +96,6 @@
         'minor',
       ],
       automerge: false,
-      platformAutomerge: false,
     },
   ],
-  ignoreTests: true,
-  // Create branches only after minimumReleaseAge has passed, so the release-age
-  // 'pending' status check never blocks PR creation.
-  internalChecksFilter: 'strict',
-  // Only Docker Hub exposes release timestamps. Since Renovate 42 the default
-  // (timestamp-required) holds every ghcr.io/lscr.io update forever under
-  // "Pending Status Checks". Treat a missing timestamp as old enough instead.
-  minimumReleaseAgeBehaviour: 'timestamp-optional',
 }

@@ -6,3 +6,4 @@ authelia/config/db.sqlite3
 
 # Homepage logs (shouldn't be here but app creates them)
 homepage/config/logs/
+__pycache__/

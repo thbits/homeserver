@@ -637,13 +637,15 @@ On first access to protected services, you'll be redirected to Authelia for auth
 
 This project uses **Renovate** for automated dependency updates.
 
-- **Schedule:** Sundays between 3:00 AM - 7:00 AM (Asia/Jerusalem timezone)
-- **Auto-merge:** Minor and patch version updates are automatically merged
-- **Manual review:** Major version updates require manual approval
+- **Schedule:** PRs are created and merged only on Sundays, 6:00 AM - 4:00 PM (Asia/Jerusalem timezone)
+- **Patch updates** (and digest/rebuild updates): wait 3 days after release, then auto-merge
+- **Minor updates:** wait 7 days after release, then auto-merge (except Jellyfin minors, which get a PR because they can carry DB migrations)
+- **Major updates:** wait 30 days after release, then open a PR for manual merge
+- **Release-age check:** Renovate can only date Docker Hub images (and not ones with more than 1000 tags), so the `release-age` workflow (`.github/workflows/release-age.yml`) enforces the waits for every image. It sets a pending status on each Renovate PR until its images are old enough, using the GitHub release date, Docker Hub push date or image build date, whichever is earliest. Renovate only auto-merges PRs whose checks are green
 - **Discovery:** Automatically finds all `docker-compose.yml` files in the repository
 - **Security:** Docker images are pinned with digests for immutable references
 
-Renovate configuration is in `.github/renovate.json`
+Renovate configuration is in `.github/renovate.json5`
 
 ## Restore backups
 

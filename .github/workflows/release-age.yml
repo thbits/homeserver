@@ -1,0 +1,40 @@
+name: Release age
+
+# Sets a `release-age` commit status on Renovate PRs: pending until every image
+# the PR brings in is old enough (3d patch/digest, 7d minor, 30d major, from the
+# PR's release-age/<N>d label), then success. Renovate only auto-merges green
+# PRs, so this is what enforces the wait for images Renovate can't date itself
+# (ghcr.io, lscr.io, and Docker Hub repos with >1000 tags).
+# See .github/scripts/release_age.py.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+  # Re-check open PRs on Sunday so ones that have aged enough turn green before
+  # and during Renovate's window (06:00-16:00 Asia/Jerusalem = 03:00/04:00-13:00/14:00 UTC).
+  schedule:
+    - cron: '0 2,6,9,12 * * 0'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: read
+  statuses: write
+
+concurrency:
+  group: release-age-${{ github.event.pull_request.number || 'all' }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    if: github.event_name != 'pull_request' || github.event.pull_request.user.login == 'renovate[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          sparse-checkout: .github/scripts
+      - name: Set release-age status
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TARGET: ${{ github.event_name == 'pull_request' && format('--pr={0}', github.event.pull_request.number) || '--all' }}
+        run: python3 .github/scripts/release_age.py "$TARGET"
