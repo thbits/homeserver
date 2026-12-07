@@ -11,7 +11,9 @@ services:
       - ${DATADIR}/library/media:/media
     ports:
       - 8096:8096
-      - 7359:7359/udp # Optional - Allows clients to discover Jellyfin on the local network.
+      # Discovery port, loopback only: LAN broadcasts arrive via jellyfin-discovery below.
+      # (A plain 7359:7359/udp mapping never receives broadcasts on a bridge network.)
+      - 127.0.0.1:17359:7359/udp
     labels:
       - traefik.enable=true
       - traefik.http.routers.jellyfin.rule=Host(`jellyfin.${DOMAIN_NAME}`)
@@ -42,6 +44,19 @@ services:
     restart: unless-stopped
     networks:
       - internal
+
+  # Relays LAN discovery broadcasts ("Who is JellyfinServer?" on UDP 7359) to Jellyfin.
+  # Docker's port forwarding only handles packets addressed to the host itself, so
+  # broadcasts never reach a bridge-networked container. This relay listens on the
+  # host network and forwards each request to Jellyfin's loopback-only port.
+  jellyfin-discovery:
+    image: alpine/socat:1.8.1.3
+    container_name: jellyfin-discovery
+    network_mode: host
+    command: -T 5 UDP4-RECVFROM:7359,broadcast,fork UDP4-SENDTO:127.0.0.1:17359
+    restart: unless-stopped
+    depends_on:
+      - jellyfin
 
 networks:
   internal:
