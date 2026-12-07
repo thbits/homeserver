@@ -508,8 +508,10 @@ trackers) and Cleanuparr (never re-checks hardlinks before deleting; skips torre
 queue). qui re-reads the link count from disk right before every delete, and treats an unreadable count
 as "don't match".
 
-Rules live in `${DATADIR}/qui/config/qui.db` (backed up). Scope is categories `radarr`/`sonarr` and
-their cross-seeds `radarr.cross`/`sonarr.cross` only, so manual downloads are never touched:
+Rules live in `${DATADIR}/qui/config/qui.db` (backed up); `qui/automations.json` is a committed export
+for restoring them by hand (**Automations → Import**, one rule at a time — imports start disabled).
+Re-export after changing a rule. Scope is categories `radarr`/`sonarr` and their cross-seeds
+`radarr.cross`/`sonarr.cross` only, so manual downloads are never touched:
 
 | # | Workflow | Matches | Action |
 | - | -------- | ------- | ------ |
@@ -543,8 +545,11 @@ Delete rules were first run in dry-run mode; check **Automations → Activity** 
 #### Cross-seed
 
 qui seeds content you already have on the other private trackers too — no download, no extra disk.
-Indexers come from Prowlarr (**Settings → Indexers**: seedpool, OnlyEncodes, HD-Torrents, BitHDTV; the
-public ones are left out). Sonarr/Radarr are linked under **Settings → Integrations** for ID lookups.
+Indexers come from Prowlarr as Torznab feeds (**Settings → Indexers**: seedpool, OnlyEncodes,
+HD-Torrents, BitHDTV, IPTorrents, TorrentLeech — the private ones; public trackers are left out, there
+is no ratio to gain there). Tracker credentials stay in Prowlarr only. A tracker newly enabled in
+Prowlarr is **not** picked up automatically — add it with **Discover in Prowlarr**. Sonarr/Radarr are
+linked under **Settings → Integrations** for ID lookups.
 
 - **Hardlink mode, no fallback.** Every cross-seed is a hardlink tree under `/data/torrents/cross-seed`,
   so the library is never written to and the cleanup workflows above treat cross-seeds like any other
@@ -556,6 +561,25 @@ public ones are left out). Sonarr/Radarr are linked under **Settings → Integra
 
 Other qui features in use: tracker **reannounce** for stalled new uploads, tracker **display names**,
 and a daily **orphan scan** in preview-only mode (auto-cleanup off — confirm deletions in the UI).
+
+#### Settings that live outside this repo
+
+These are UI/database settings the qui setup depends on. They are covered by the restic backup of each
+app's config, but a fresh install has to set them again:
+
+| App | Setting | Value |
+| --- | ------- | ----- |
+| Prowlarr | Seed Ratio / Seed Time / Pack Seed Time, every indexer | blank (qui owns seed limits) |
+| Prowlarr | Indexer priority (lower = preferred; only breaks ties after quality and custom-format score) | 1337x, EZTV **10** · seedpool, OnlyEncodes, HD-Torrents, BitHDTV **20** · IPTorrents, TorrentLeech **30** |
+| Sonarr, Radarr | Download client → *Remove Completed* | **off** |
+| Maintainerr | Download client | **none** |
+| qui | Instance: local filesystem access, hardlink mode (`/data/torrents/cross-seed`, by tracker, no fallback), reannounce on | — |
+| qui | Cross-seed: completion search + Library Scan schedule on categories `radarr`,`sonarr`; Dir Scan of `/data/media/movies` and `/data/media/tv` (season packs only) | — |
+
+**Season packs** seed for as long as any of their episodes is still in the library. **RAR-packed
+releases** (scene releases, common on TorrentLeech/IPTorrents) never hardlink into the library —
+Unpackerr extracts a copy and removes it after import — so they seed only until the tracker minimum and
+are then cleaned up, instead of holding 2× the space forever.
 
 ### Required Ports
 
