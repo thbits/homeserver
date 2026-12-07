@@ -13,6 +13,7 @@ services:
       - QUI__AUTH_DISABLED=true
       - QUI__AUTH_DISABLED_ALLOWED_CIDRS=172.20.1.0/24
       - QUI__I_ACKNOWLEDGE_THIS_IS_A_BAD_IDEA=true
+      - QUI__ALLOWED_HOSTS=qui.${DOMAIN_NAME},qui
     volumes:
       - ${DATADIR}/qui/config:/config
       - ${DATADIR}/library/torrents:/data/torrents
