@@ -493,7 +493,11 @@ of aggregating across every path the *arr reports.
 ### 9. qui Configuration
 
 qBittorrent web UI plus the automations that decide how long torrents seed, at
-`https://qui.${DOMAIN_NAME}` (behind Authelia *and* qui's own login).
+`https://qui.${DOMAIN_NAME}` (behind Authelia). qui's own login is disabled for the Docker `internal`
+network (`QUI__AUTH_DISABLED_ALLOWED_CIDRS=172.20.1.0/24`), the same trust boundary qBittorrent's
+auth-bypass whitelist uses. qui only applies this once its acknowledgement variable is set in
+`qui/docker-compose.yml` — that line is intentionally added by hand (see the comment there). The
+homepage widget uses `QUI_API_KEY`, a read-only key, so it keeps working whether or not the login is on.
 
 **Policy: seed for as long as the media is in the library, then clean up.** Sonarr/Radarr import with
 hardlinks, so a torrent's file has a second link in `media/` until the *arr deletes it. qui reads the link
