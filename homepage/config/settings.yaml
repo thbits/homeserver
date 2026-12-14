@@ -14,6 +14,7 @@ layout:
   Servarr:
     # icon: home-assistant.png
   Other:
+  Network:
   # Auto-Discovered2:
   # Configured3:
   #   style: row

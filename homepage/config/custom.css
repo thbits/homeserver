@@ -1,0 +1,7 @@
+/* Keep layout groups at their natural grid width: without this, any group
+   that ends up alone on the last flex line (e.g. Network with 5 groups at
+   desktop width) stretches across the full row. */
+#layout-groups .services-group,
+#services .services-group {
+  flex-grow: 0;
+}
