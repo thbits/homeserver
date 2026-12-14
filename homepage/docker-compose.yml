@@ -4,7 +4,7 @@ services:
     image: ghcr.io/gethomepage/homepage:v2.9.1@sha256:539cb70589f19ca8c7f7799746c83cc739a4ec1d40191096aecb8bfa91b54d83
     labels:
       - traefik.enable=true
-      - traefik.docker.network=internal
+      - traefik.docker.network=edge
       - traefik.http.routers.homepage.rule=Host(`home.${DOMAIN_NAME}`)
       - traefik.http.routers.homepage.entrypoints=websecure
       - traefik.http.routers.homepage.tls=true
