@@ -54,3 +54,6 @@ desktop.ini
 **/jellyfin/config/data/data/ScheduledTasks/
 **/jellyfin/config/data/data/SQLiteBackups/
 **/jellyfin/config/log/
+# Pre-upgrade local copies of Jellyfin config/plugins (large, transient)
+**/jellyfin/config.bak-*/
+**/jellyfin/plugins.disabled-*/

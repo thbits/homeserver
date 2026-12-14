@@ -55,6 +55,25 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
+      - name: Sync CONFIGDIR clone to this commit
+        id: sync-configdir
+        # Several services bind-mount config from CONFIGDIR (a separate clone,
+        # because it also holds untracked runtime state such as Authelia's DB and
+        # .env, which actions/checkout would wipe). Keep it on the deployed commit.
+        run: |
+          set -euo pipefail
+          cfg="$CONFIGDIR"
+          if [ -n "$(git -C "$cfg" status --porcelain --untracked-files=no)" ]; then
+            echo "::error title=CONFIGDIR has local edits::$cfg has uncommitted changes to tracked files. Commit them to main or discard them, then re-run."
+            git -C "$cfg" status --short --untracked-files=no
+            exit 1
+          fi
+          before=$(git -C "$cfg" rev-parse HEAD)
+          git -C "$cfg" fetch --quiet "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" main
+          git -C "$cfg" merge --ff-only --quiet "$GITHUB_SHA"
+          echo "before=$before" >> "$GITHUB_OUTPUT"
+          echo "CONFIGDIR: $before -> $(git -C "$cfg" rev-parse HEAD)"
+
       - name: Find all docker-compose files
         id: find-compose
         run: |
@@ -90,6 +109,29 @@ jobs:
             echo "Deploying services in $dir"
             (cd "$dir" && docker compose up -d --remove-orphans)
           done <<< "${{ steps.find-compose.outputs.dirs }}"
+
+      - name: Restart containers whose CONFIGDIR config changed
+        # Directory mounts see new files, but the app may only read config at
+        # start, and a single-file bind mount keeps the old inode after git
+        # replaces the file. Restart any container mounting a changed path.
+        env:
+          BEFORE: ${{ steps.sync-configdir.outputs.before }}
+        run: |
+          set -euo pipefail
+          cfg="$CONFIGDIR"
+          changed=$(git -C "$cfg" diff --name-only "$BEFORE" HEAD)
+          [ -z "$changed" ] && { echo "No CONFIGDIR changes"; exit 0; }
+          for c in $(docker ps --format '{{.Names}}'); do
+            for src in $(docker inspect "$c" --format '{{range .Mounts}}{{if eq .Type "bind"}}{{.Source}} {{end}}{{end}}'); do
+              case "$src" in "$cfg"/*) ;; *) continue ;; esac
+              rel=${src#"$cfg"/}
+              if printf '%s\n' "$changed" | awk -v f="$rel" -v p="$rel/" '$0==f || index($0,p)==1 {m=1} END {exit !m}'; then
+                echo "Restarting $c (mounts changed $rel)"
+                docker restart "$c" >/dev/null
+                break
+              fi
+            done
+          done
 
       - name: Restart sablier
         run: |
