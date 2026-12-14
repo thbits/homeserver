@@ -44,6 +44,14 @@ services:
     networks:
       - internal
       - homepage-docker-api
+      # widgets: crowdsec (edge), arrs/qbit/qui/maintainerr (media),
+      # jellyfin/seerr (jellyfin), unmanic, pihole, wg-easy
+      - edge
+      - media
+      - jellyfin
+      - app-unmanic
+      - app-pihole
+      - app-wg-easy
 
   homepage-socket-proxy:
     # Read-only Docker API for container status/stats and label discovery.
@@ -81,3 +89,15 @@ networks:
     external: true
   homepage-docker-api:
     internal: true
+  edge:
+    external: true
+  media:
+    external: true
+  jellyfin:
+    external: true
+  app-unmanic:
+    external: true
+  app-pihole:
+    external: true
+  app-wg-easy:
+    external: true
