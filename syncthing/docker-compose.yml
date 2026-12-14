@@ -10,6 +10,8 @@ services:
       - UMASK=002
     volumes:
       - ${DATADIR}/syncthing/config:/config
+      # GUI login off (Authelia is the gate), enforced at every start
+      - ${CONFIGDIR}/syncthing/custom-cont-init.d:/custom-cont-init.d:ro
       - ${DATADIR}/syncthing/data:/data1
     ports:
       - 22000:22000/tcp # TCP sync protocol
