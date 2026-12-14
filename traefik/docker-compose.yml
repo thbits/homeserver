@@ -49,6 +49,18 @@ services:
       - traefik_external
       - internal
       - traefik-docker-api
+      - edge
+      - media
+      - arr-api
+      - jellyfin
+      - app-paperless
+      - app-hindsight
+      - app-syncthing
+      - app-n8n
+      - app-unmanic
+      - app-pihole
+      - app-wg-easy
+      - app-backrest
 
   traefik-socket-proxy:
     # Read-only Docker API for the docker provider (list/inspect/events/networks).
@@ -97,3 +109,83 @@ networks:
     ipam:
       config:
         - subnet: 172.20.1.0/24
+
+  # Segmented networks (2026-12). Traefik joins all of them so it can route to
+  # every app; each app joins only the networks of the services it calls.
+  # Defined here because traefik is deployed first; other stacks use them as external.
+  # Traefik, Authelia, CrowdSec, Sablier (+ homepage)
+  edge:
+    name: edge
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.3.0/24
+  # trusted media backend: arrs, qBittorrent, qui, trawl... these skip auth for local callers
+  media:
+    name: media
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.2.0/24
+  # Seerr -> Sonarr/Radarr only
+  arr-api:
+    name: arr-api
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.4.0/24
+  # Jellyfin and the apps that call it (Seerr, Swiparr, Maintainerr, Prefetcharr)
+  jellyfin:
+    name: jellyfin
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.5.0/24
+  app-paperless:
+    name: app-paperless
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.10.0/24
+  app-hindsight:
+    name: app-hindsight
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.11.0/24
+  app-syncthing:
+    name: app-syncthing
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.12.0/24
+  app-n8n:
+    name: app-n8n
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.13.0/24
+  app-unmanic:
+    name: app-unmanic
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.14.0/24
+  app-pihole:
+    name: app-pihole
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.15.0/24
+  app-wg-easy:
+    name: app-wg-easy
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.16.0/24
+  app-backrest:
+    name: app-backrest
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.17.0/24
