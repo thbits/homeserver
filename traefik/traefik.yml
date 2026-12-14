@@ -72,6 +72,9 @@ providers:
     # Filtered, read-only Docker API (traefik-socket-proxy in docker-compose.yml)
     endpoint: tcp://traefik-socket-proxy:2375
     exposedByDefault: false
+    # Containers on several networks (e.g. homepage + its private socket-proxy
+    # network) must be reached via the shared one, not an isolated network.
+    network: internal
     watch: true
   file:
     filename: /etc/traefik/dynamic-configuration.yml
