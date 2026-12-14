@@ -69,7 +69,7 @@ jobs:
             exit 1
           fi
           before=$(git -C "$cfg" rev-parse HEAD)
-          git -C "$cfg" fetch --quiet "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" main
+          git -C "$cfg" fetch --quiet "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" +refs/heads/main:refs/remotes/origin/main
           git -C "$cfg" merge --ff-only --quiet "$GITHUB_SHA"
           echo "before=$before" >> "$GITHUB_OUTPUT"
           echo "CONFIGDIR: $before -> $(git -C "$cfg" rev-parse HEAD)"
