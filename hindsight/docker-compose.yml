@@ -10,7 +10,7 @@ services:
     volumes:
       - ${DATADIR}/hindsight/pgdata:/var/lib/postgresql/data
     networks:
-      - internal
+      - hindsight-backend
   hindsight:
     container_name: hindsight
     image: ghcr.io/vectorize-io/hindsight:1.3.1-slim@sha256:cd4ea0b04ab33969dfd04fe23a06e8f450d2a05299a5966437268e48ad6a40b1
@@ -44,6 +44,7 @@ services:
       - "127.0.0.1:8888:8888"
     labels:
       - traefik.enable=true
+      - traefik.docker.network=app-hindsight
       - traefik.http.routers.hindsight.rule=Host(`hindsight.${DOMAIN_NAME}`)
       - traefik.http.routers.hindsight.entrypoints=websecure
       - traefik.http.routers.hindsight.tls=true
@@ -56,8 +57,11 @@ services:
       - homepage.href=https://hindsight.${DOMAIN_NAME}/
       - homepage.description=Agent Memory System
     networks:
-      - internal
+      - app-hindsight
+      - hindsight-backend
 
 networks:
-  internal:
+  app-hindsight:
     external: true
+  hindsight-backend:
+    internal: true
