@@ -28,6 +28,10 @@
         icon: crowdsec.png
         href: 'https://crowdsec.{{HOMEPAGE_VAR_DOMAIN_NAME}}/'
         description: Security monitoring and threat protection
+        # Status dot = the CrowdSec engine container (always on). The dashboard
+        # behind href (crowdsec-dashboard) is scaled to zero by Sablier.
+        server: my-docker
+        container: crowdsec
         widget:
             type: crowdsec
             url: http://crowdsec:8080
