@@ -37,8 +37,8 @@ services:
     extra_hosts:
       - "host.docker.internal:host-gateway"
     networks:
-      - internal
+      - app-n8n
 
 networks:
-  internal:
+  app-n8n:
     external: true

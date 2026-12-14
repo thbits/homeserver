@@ -34,8 +34,8 @@ services:
       - homepage.widget.url=http://unmanic:8888
     restart: unless-stopped
     networks:
-      - internal
+      - app-unmanic
 
 networks:
-  internal:
+  app-unmanic:
     external: true

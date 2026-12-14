@@ -47,8 +47,8 @@ services:
       - homepage.widget.version=6
     restart: unless-stopped
     networks:
-      - internal
+      - app-pihole
 
 networks:
-  internal:
+  app-pihole:
     external: true
