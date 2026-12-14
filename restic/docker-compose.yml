@@ -24,20 +24,42 @@ services:
       # Enable Ofelia
       - "ofelia.enabled=true"
       
-      # Daily backup at 3:00 AM
+      # Daily backup at 3:00 AM. Each job emails SMTP_USERNAME (same Gmail
+      # account Authelia uses) only when it fails (non-zero exit).
       - "ofelia.job-exec.backup-daily.schedule=0 0 3 * * *"
       - "ofelia.job-exec.backup-daily.command=/scripts/backup.sh"
       - "ofelia.job-exec.backup-daily.user=root"
+      - "ofelia.job-exec.backup-daily.mail-only-on-error=true"
+      - "ofelia.job-exec.backup-daily.smtp-host=smtp.gmail.com"
+      - "ofelia.job-exec.backup-daily.smtp-port=587"
+      - "ofelia.job-exec.backup-daily.smtp-user=${SMTP_USERNAME}"
+      - "ofelia.job-exec.backup-daily.smtp-password=${SMTP_PASSWORD}"
+      - "ofelia.job-exec.backup-daily.email-from=${SMTP_USERNAME}"
+      - "ofelia.job-exec.backup-daily.email-to=${SMTP_USERNAME}"
       
       # Daily prune at 4:00 AM (1 hour after backup)
       - "ofelia.job-exec.prune-daily.schedule=0 0 4 * * *"
       - "ofelia.job-exec.prune-daily.command=/scripts/prune.sh"
       - "ofelia.job-exec.prune-daily.user=root"
+      - "ofelia.job-exec.prune-daily.mail-only-on-error=true"
+      - "ofelia.job-exec.prune-daily.smtp-host=smtp.gmail.com"
+      - "ofelia.job-exec.prune-daily.smtp-port=587"
+      - "ofelia.job-exec.prune-daily.smtp-user=${SMTP_USERNAME}"
+      - "ofelia.job-exec.prune-daily.smtp-password=${SMTP_PASSWORD}"
+      - "ofelia.job-exec.prune-daily.email-from=${SMTP_USERNAME}"
+      - "ofelia.job-exec.prune-daily.email-to=${SMTP_USERNAME}"
       
       # Monthly integrity check on 1st of month at 5:00 AM
       - "ofelia.job-exec.check-monthly.schedule=0 0 5 1 * *"
       - "ofelia.job-exec.check-monthly.command=/scripts/check.sh"
       - "ofelia.job-exec.check-monthly.user=root"
+      - "ofelia.job-exec.check-monthly.mail-only-on-error=true"
+      - "ofelia.job-exec.check-monthly.smtp-host=smtp.gmail.com"
+      - "ofelia.job-exec.check-monthly.smtp-port=587"
+      - "ofelia.job-exec.check-monthly.smtp-user=${SMTP_USERNAME}"
+      - "ofelia.job-exec.check-monthly.smtp-password=${SMTP_PASSWORD}"
+      - "ofelia.job-exec.check-monthly.email-from=${SMTP_USERNAME}"
+      - "ofelia.job-exec.check-monthly.email-to=${SMTP_USERNAME}"
 
   ofelia:
     image: mcuadros/ofelia:0.3.23@sha256:75c3a3d7ddeb99bc1545a4955155019f0444f6e6d6f812f4e3304bfae8e67304
