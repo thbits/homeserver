@@ -8,9 +8,12 @@ services:
       - TZ=${TIMEZONE}
       - WEBUI_PORT=8181
       - UMASK=002
+      - DOMAIN_NAME=${DOMAIN_NAME}  # for WebUI host-header validation
       - DOCKER_MODS=ghcr.io/gabe565/linuxserver-mod-vuetorrent
     volumes:
       - ${DATADIR}/qbittorrent/config:/config
+      # WebUI access settings, enforced at every start (see the script)
+      - ${CONFIGDIR}/qbittorrent/custom-cont-init.d:/custom-cont-init.d:ro
       - ${DATADIR}/library/torrents:/data/torrents
     ports:
       - 6881:6881
@@ -35,8 +38,8 @@ services:
       - homepage.widget.enableLeechProgress=true
     restart: unless-stopped
     networks:
-      - internal
+      - media
 
 networks:
-  internal:
+  media:
     external: true

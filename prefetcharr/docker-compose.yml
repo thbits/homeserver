@@ -8,8 +8,11 @@ services:
       - ${DATADIR}/prefetcharr/log:/log
     restart: unless-stopped
     networks:
-      - internal
+      - media
+      - jellyfin
 
 networks:
-  internal:
+  jellyfin:
+    external: true
+  media:
     external: true

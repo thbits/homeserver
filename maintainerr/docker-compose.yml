@@ -13,6 +13,7 @@ services:
       - ${DATADIR}/library:/data
     labels:
       - traefik.enable=true
+      - traefik.docker.network=media
       - traefik.http.routers.maintainerr.rule=Host(`maintainerr.${DOMAIN_NAME}`)
       - traefik.http.routers.maintainerr.entrypoints=websecure
       - traefik.http.routers.maintainerr.tls=true
@@ -35,8 +36,11 @@ services:
       retries: 3
     restart: unless-stopped
     networks:
-      - internal
+      - media
+      - jellyfin
 
 networks:
-  internal:
+  jellyfin:
+    external: true
+  media:
     external: true

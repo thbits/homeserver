@@ -27,8 +27,8 @@ services:
       - ${DATADIR}/prowlarr/config:/config
     restart: unless-stopped
     networks:
-      - internal
+      - media
 
 networks:
-  internal:
+  media:
     external: true

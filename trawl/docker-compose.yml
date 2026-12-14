@@ -7,7 +7,7 @@ services:
       - TZ=${TIMEZONE}
     restart: unless-stopped
     networks:
-      - internal
+      - trawl-backend
 
   trawl:
     container_name: trawl
@@ -28,8 +28,11 @@ services:
       start_period: 90s
     restart: unless-stopped
     networks:
-      - internal
+      - media
+      - trawl-backend
 
 networks:
-  internal:
+  media:
     external: true
+  trawl-backend:
+    internal: true

@@ -5,6 +5,7 @@ services:
     init: true
     labels:
       - traefik.enable=true
+      - traefik.docker.network=jellyfin
       - traefik.http.routers.seerr.rule=Host(`seerr.${DOMAIN_NAME}`)
       - traefik.http.routers.seerr.entrypoints=websecure
       - traefik.http.routers.seerr.tls=true
@@ -33,12 +34,14 @@ services:
       retries: 3
     restart: unless-stopped
     networks:
-      - internal
+      - jellyfin
+      - arr-api
 
 networks:
-  internal:
+  arr-api:
     external: true
-
+  jellyfin:
+    external: true
 volumes:
   seerr_cache:
     driver: local
