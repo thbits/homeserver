@@ -2,29 +2,30 @@
 import json,sys,os
 from queries import Q
 DS={"type":"frser-sqlite-datasource","uid":"crowdsec-db"}
+AUTH_DS={"type":"frser-sqlite-datasource","uid":"authelia-db"}  # Authelia's db.sqlite3
 LINKS=[{"title":"CrowdSec","type":"dashboards","tags":["crowdsec"],"asDropdown":True,"includeVars":False,"keepTime":True}]
 class D:
     def __init__(s): s.p=[]
-    def add(s,ptype,title,key,x,y,w,h,qtype="table",timecols=(),desc="",fc=None,opts=None,**kw):
-        p={"id":len(s.p)+1,"type":ptype,"title":title,"description":desc,"datasource":DS,"gridPos":{"x":x,"y":y,"w":w,"h":h},
-           "targets":[{"refId":"A","datasource":DS,"queryType":qtype,"queryText":Q[key],"rawQueryText":Q[key],"timeColumns":list(timecols)}],
+    def add(s,ptype,title,key,x,y,w,h,qtype="table",timecols=(),desc="",fc=None,opts=None,ds=DS,**kw):
+        p={"id":len(s.p)+1,"type":ptype,"title":title,"description":desc,"datasource":ds,"gridPos":{"x":x,"y":y,"w":w,"h":h},
+           "targets":[{"refId":"A","datasource":ds,"queryType":qtype,"queryText":Q[key],"rawQueryText":Q[key],"timeColumns":list(timecols)}],
            "fieldConfig":fc or {"defaults":{},"overrides":[]},"options":opts or {}}
         p.update(kw); s.p.append(p)
     def row(s,title,y): s.p.append({"id":len(s.p)+1,"type":"row","title":title,"collapsed":False,"gridPos":{"x":0,"y":y,"w":24,"h":1},"panels":[]})
-def stat(d,title,key,x,w,color,desc):
-    d.add("stat",title,key,x,0,w,4,desc=desc,fc={"defaults":{"color":{"mode":"fixed","fixedColor":color},"unit":"short"},"overrides":[]},
+def stat(d,title,key,x,w,color,desc,y=0,ds=DS):
+    d.add("stat",title,key,x,y,w,4,desc=desc,ds=ds,fc={"defaults":{"color":{"mode":"fixed","fixedColor":color},"unit":"short"},"overrides":[]},
           opts={"reduceOptions":{"calcs":["lastNotNull"],"fields":"","values":False},"colorMode":"background","graphMode":"none","textMode":"value","justifyMode":"center"})
 def pie(d,title,key,x,y,w,h,field):
     d.add("piechart",title,key,x,y,w,h,fc={"defaults":{"color":{"mode":"palette-classic"}},"overrides":[]},
           opts={"pieType":"donut","reduceOptions":{"values":True,"calcs":[],"fields":f"/^{field}$/"},"displayLabels":["percent"],
                 "legend":{"displayMode":"table","placement":"right","values":["value","percent"]},"tooltip":{"mode":"single"}})
-def bars(d,title,key,x,y,w,h,field,desc=""):
-    d.add("bargauge",title,key,x,y,w,h,desc=desc,fc={"defaults":{"color":{"mode":"continuous-YlRd"},"min":0},"overrides":[]},
+def bars(d,title,key,x,y,w,h,field,desc="",ds=DS):
+    d.add("bargauge",title,key,x,y,w,h,desc=desc,ds=ds,fc={"defaults":{"color":{"mode":"continuous-YlRd"},"min":0},"overrides":[]},
           opts={"orientation":"horizontal","displayMode":"gradient","showUnfilled":True,"valueMode":"color","namePlacement":"left",
                 "reduceOptions":{"calcs":[],"fields":f"/^{field}$/","values":True}})
 def bar_cell(f): return {"matcher":{"id":"byName","options":f},"properties":[{"id":"custom.cellOptions","value":{"type":"gauge","mode":"basic"}},{"id":"color","value":{"mode":"continuous-YlRd"}}]}
-def table(d,title,key,x,y,w,h,timecols=(),sort=None,desc="",overrides=()):
-    d.add("table",title,key,x,y,w,h,timecols=timecols,desc=desc,
+def table(d,title,key,x,y,w,h,timecols=(),sort=None,desc="",overrides=(),ds=DS):
+    d.add("table",title,key,x,y,w,h,timecols=timecols,desc=desc,ds=ds,
           fc={"defaults":{"custom":{"align":"auto","filterable":True}},"overrides":list(overrides)},
           opts={"showHeader":True,"cellHeight":"sm","footer":{"show":False},"sortBy":[sort] if sort else []})
 def dashboard(uid,title,d,desc,time="now-7d",templating=()):
@@ -64,6 +65,27 @@ table(m,"Top scenarios","top_scenarios",8,55,16,9,sort={"displayName":"alerts","
 table(m,"Top networks (AS)","top_as",0,64,12,9,sort={"displayName":"alerts","desc":True},overrides=[bar_cell("alerts")])
 table(m,"Community blocklist (active)","blocklist_by_scenario",12,64,12,9,sort={"displayName":"ips","desc":True},overrides=[bar_cell("ips")])
 table(m,"Bouncers","bouncers",0,73,24,7,timecols=("last_pull",),sort={"displayName":"last_pull","desc":True},desc="Registered bouncers and when each last pulled decisions.")
+
+# ---- Login & WAF section (main dashboard)
+Y=80
+m.row("Login & WAF", Y)
+stat(m,"Failed logins","login_failed_stat",0,6,"orange","Failed Authelia login attempts (password or 2FA) in the time range, from Authelia's own log.",y=Y+1,ds=AUTH_DS)
+stat(m,"Successful logins","login_ok_stat",6,6,"green","Successful Authelia logins in the time range.",y=Y+1,ds=AUTH_DS)
+stat(m,"Login brute-force bans","authelia_bans_stat",12,6,"dark-red","IPs banned by CrowdSec for guessing Authelia logins (homeserver/authelia-bf: more than 5 failures, leaking 1 per 20s).",y=Y+1)
+stat(m,"WAF blocks","waf_blocks_stat",18,6,"purple","Requests blocked by CrowdSec AppSec (the web application firewall in front of every site).",y=Y+1)
+m.add("timeseries","Login attempts","login_timeline",0,Y+5,14,8,qtype="time series",timecols=("time",),ds=AUTH_DS,
+      desc="Authelia logins over time, failed vs successful.",
+      fc={"defaults":{"custom":{"drawStyle":"bars","fillOpacity":80,"stacking":{"mode":"normal","group":"A"},"lineWidth":1,"showPoints":"never"},"unit":"short","min":0},
+          "overrides":[{"matcher":{"id":"byName","options":"failed"},"properties":[{"id":"color","value":{"mode":"fixed","fixedColor":"red"}}]},
+                       {"matcher":{"id":"byName","options":"successful"},"properties":[{"id":"color","value":{"mode":"fixed","fixedColor":"green"}}]}]},
+      opts={"legend":{"displayMode":"list","placement":"bottom","calcs":["sum"]},"tooltip":{"mode":"multi","sort":"desc"}})
+table(m,"Failed logins by IP","login_failed_by_ip",14,Y+5,10,8,timecols=("last_attempt",),sort={"displayName":"failed","desc":True},overrides=[bar_cell("failed")],ds=AUTH_DS,
+      desc="IP as recorded by Authelia (first X-Forwarded-For entry: a client can fake it; CrowdSec bans use the address Cloudflare saw).")
+table(m,"Recent failed logins","login_failed_table",0,Y+13,24,8,timecols=("time",),sort={"displayName":"time","desc":True},ds=AUTH_DS,
+      desc="Each failed Authelia attempt. 'regulated' = Authelia's own lockout was active for that user.")
+table(m,"WAF blocks","waf_table",0,Y+21,16,9,timecols=("time",),sort={"displayName":"time","desc":True},
+      desc="Requests blocked by AppSec: the rule that matched, its description, and the host/URI that was requested.")
+table(m,"WAF blocks by rule","waf_by_rule",16,Y+21,8,9,sort={"displayName":"blocks","desc":True},overrides=[bar_cell("blocks")])
 
 # ---- CS - Alerts History
 h=D()

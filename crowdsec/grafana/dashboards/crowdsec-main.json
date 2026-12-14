@@ -1093,6 +1093,573 @@
           }
         ]
       }
+    },
+    {
+      "id": 18,
+      "type": "row",
+      "title": "Login & WAF",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 80,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 19,
+      "type": "stat",
+      "title": "Failed logins",
+      "description": "Failed Authelia login attempts (password or 2FA) in the time range, from Authelia's own log.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "authelia-db"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 81,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "authelia-db"
+          },
+          "queryType": "table",
+          "queryText": "SELECT count(*) AS failed FROM authentication_logs WHERE successful = 0 AND CAST(strftime('%s', time) AS INTEGER) BETWEEN $__from/1000 AND $__to/1000",
+          "rawQueryText": "SELECT count(*) AS failed FROM authentication_logs WHERE successful = 0 AND CAST(strftime('%s', time) AS INTEGER) BETWEEN $__from/1000 AND $__to/1000",
+          "timeColumns": []
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "orange"
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      }
+    },
+    {
+      "id": 20,
+      "type": "stat",
+      "title": "Successful logins",
+      "description": "Successful Authelia logins in the time range.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "authelia-db"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 81,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "authelia-db"
+          },
+          "queryType": "table",
+          "queryText": "SELECT count(*) AS successful FROM authentication_logs WHERE successful = 1 AND CAST(strftime('%s', time) AS INTEGER) BETWEEN $__from/1000 AND $__to/1000",
+          "rawQueryText": "SELECT count(*) AS successful FROM authentication_logs WHERE successful = 1 AND CAST(strftime('%s', time) AS INTEGER) BETWEEN $__from/1000 AND $__to/1000",
+          "timeColumns": []
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "green"
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      }
+    },
+    {
+      "id": 21,
+      "type": "stat",
+      "title": "Login brute-force bans",
+      "description": "IPs banned by CrowdSec for guessing Authelia logins (homeserver/authelia-bf: more than 5 failures, leaking 1 per 20s).",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "crowdsec-db"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 81,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "crowdsec-db"
+          },
+          "queryType": "table",
+          "queryText": "WITH local_alerts AS (\n  SELECT a.*, CAST(strftime('%s', substr(a.created_at,1,19)) AS INTEGER) AS ts\n  FROM alerts a\n  WHERE a.source_scope = 'Ip' AND a.source_ip <> '' AND a.simulated = 0\n    AND CAST(strftime('%s', substr(a.created_at,1,19)) AS INTEGER) BETWEEN $__from/1000 AND $__to/1000\n) SELECT count(*) AS bans FROM local_alerts WHERE scenario = 'homeserver/authelia-bf'",
+          "rawQueryText": "WITH local_alerts AS (\n  SELECT a.*, CAST(strftime('%s', substr(a.created_at,1,19)) AS INTEGER) AS ts\n  FROM alerts a\n  WHERE a.source_scope = 'Ip' AND a.source_ip <> '' AND a.simulated = 0\n    AND CAST(strftime('%s', substr(a.created_at,1,19)) AS INTEGER) BETWEEN $__from/1000 AND $__to/1000\n) SELECT count(*) AS bans FROM local_alerts WHERE scenario = 'homeserver/authelia-bf'",
+          "timeColumns": []
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "dark-red"
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      }
+    },
+    {
+      "id": 22,
+      "type": "stat",
+      "title": "WAF blocks",
+      "description": "Requests blocked by CrowdSec AppSec (the web application firewall in front of every site).",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "crowdsec-db"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 81,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "crowdsec-db"
+          },
+          "queryType": "table",
+          "queryText": "WITH local_alerts AS (\n  SELECT a.*, CAST(strftime('%s', substr(a.created_at,1,19)) AS INTEGER) AS ts\n  FROM alerts a\n  WHERE a.source_scope = 'Ip' AND a.source_ip <> '' AND a.simulated = 0\n    AND CAST(strftime('%s', substr(a.created_at,1,19)) AS INTEGER) BETWEEN $__from/1000 AND $__to/1000\n) SELECT count(*) AS blocks FROM local_alerts WHERE kind = 'waf'",
+          "rawQueryText": "WITH local_alerts AS (\n  SELECT a.*, CAST(strftime('%s', substr(a.created_at,1,19)) AS INTEGER) AS ts\n  FROM alerts a\n  WHERE a.source_scope = 'Ip' AND a.source_ip <> '' AND a.simulated = 0\n    AND CAST(strftime('%s', substr(a.created_at,1,19)) AS INTEGER) BETWEEN $__from/1000 AND $__to/1000\n) SELECT count(*) AS blocks FROM local_alerts WHERE kind = 'waf'",
+          "timeColumns": []
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "purple"
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      }
+    },
+    {
+      "id": 23,
+      "type": "timeseries",
+      "title": "Login attempts",
+      "description": "Authelia logins over time, failed vs successful.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "authelia-db"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 85,
+        "w": 14,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "authelia-db"
+          },
+          "queryType": "time series",
+          "queryText": "SELECT CAST(CAST(strftime('%s', time) AS INTEGER) / max(60, $__interval_ms/1000) AS INTEGER) * max(60, $__interval_ms/1000) AS time,\n       CASE successful WHEN 1 THEN 'successful' ELSE 'failed' END AS result, count(*) AS logins\nFROM authentication_logs WHERE CAST(strftime('%s', time) AS INTEGER) BETWEEN $__from/1000 AND $__to/1000 GROUP BY 1, 2 ORDER BY 1",
+          "rawQueryText": "SELECT CAST(CAST(strftime('%s', time) AS INTEGER) / max(60, $__interval_ms/1000) AS INTEGER) * max(60, $__interval_ms/1000) AS time,\n       CASE successful WHEN 1 THEN 'successful' ELSE 'failed' END AS result, count(*) AS logins\nFROM authentication_logs WHERE CAST(strftime('%s', time) AS INTEGER) BETWEEN $__from/1000 AND $__to/1000 GROUP BY 1, 2 ORDER BY 1",
+          "timeColumns": [
+            "time"
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 80,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            },
+            "lineWidth": 1,
+            "showPoints": "never"
+          },
+          "unit": "short",
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "failed"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "successful"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": [
+            "sum"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 24,
+      "type": "table",
+      "title": "Failed logins by IP",
+      "description": "IP as recorded by Authelia (first X-Forwarded-For entry: a client can fake it; CrowdSec bans use the address Cloudflare saw).",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "authelia-db"
+      },
+      "gridPos": {
+        "x": 14,
+        "y": 85,
+        "w": 10,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "authelia-db"
+          },
+          "queryType": "table",
+          "queryText": "SELECT remote_ip AS ip, count(*) AS failed, group_concat(DISTINCT username) AS users,\n       max(CAST(strftime('%s', time) AS INTEGER)) AS last_attempt\nFROM authentication_logs WHERE successful = 0 AND CAST(strftime('%s', time) AS INTEGER) BETWEEN $__from/1000 AND $__to/1000\nGROUP BY remote_ip ORDER BY failed DESC LIMIT 20",
+          "rawQueryText": "SELECT remote_ip AS ip, count(*) AS failed, group_concat(DISTINCT username) AS users,\n       max(CAST(strftime('%s', time) AS INTEGER)) AS last_attempt\nFROM authentication_logs WHERE successful = 0 AND CAST(strftime('%s', time) AS INTEGER) BETWEEN $__from/1000 AND $__to/1000\nGROUP BY remote_ip ORDER BY failed DESC LIMIT 20",
+          "timeColumns": [
+            "last_attempt"
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "filterable": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "failed"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "continuous-YlRd"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        },
+        "sortBy": [
+          {
+            "displayName": "failed",
+            "desc": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 25,
+      "type": "table",
+      "title": "Recent failed logins",
+      "description": "Each failed Authelia attempt. 'regulated' = Authelia's own lockout was active for that user.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "authelia-db"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 93,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "authelia-db"
+          },
+          "queryType": "table",
+          "queryText": "SELECT CAST(strftime('%s', time) AS INTEGER) AS time, username AS user, auth_type AS method, remote_ip AS ip,\n       CASE banned WHEN 1 THEN 'yes' ELSE '' END AS regulated\nFROM authentication_logs WHERE successful = 0 AND CAST(strftime('%s', time) AS INTEGER) BETWEEN $__from/1000 AND $__to/1000\nORDER BY id DESC LIMIT 200",
+          "rawQueryText": "SELECT CAST(strftime('%s', time) AS INTEGER) AS time, username AS user, auth_type AS method, remote_ip AS ip,\n       CASE banned WHEN 1 THEN 'yes' ELSE '' END AS regulated\nFROM authentication_logs WHERE successful = 0 AND CAST(strftime('%s', time) AS INTEGER) BETWEEN $__from/1000 AND $__to/1000\nORDER BY id DESC LIMIT 200",
+          "timeColumns": [
+            "time"
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "filterable": true
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        },
+        "sortBy": [
+          {
+            "displayName": "time",
+            "desc": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 26,
+      "type": "table",
+      "title": "WAF blocks",
+      "description": "Requests blocked by AppSec: the rule that matched, its description, and the host/URI that was requested.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "crowdsec-db"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 101,
+        "w": 16,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "crowdsec-db"
+          },
+          "queryType": "table",
+          "queryText": "WITH local_alerts AS (\n  SELECT a.*, CAST(strftime('%s', substr(a.created_at,1,19)) AS INTEGER) AS ts\n  FROM alerts a\n  WHERE a.source_scope = 'Ip' AND a.source_ip <> '' AND a.simulated = 0\n    AND CAST(strftime('%s', substr(a.created_at,1,19)) AS INTEGER) BETWEEN $__from/1000 AND $__to/1000\n)\nSELECT la.ts AS time, la.source_ip AS ip, la.source_country AS country, la.source_as_name AS as_name,\n       replace(la.scenario, 'crowdsecurity/', '') AS rule,\n       (SELECT json_extract(j.value, '$.value') FROM events e, json_each(e.serialized) j WHERE e.alert_events = la.id AND json_extract(j.value, '$.key') = 'message' LIMIT 1) AS message,\n       (SELECT json_extract(j.value, '$.value') FROM events e, json_each(e.serialized) j WHERE e.alert_events = la.id AND json_extract(j.value, '$.key') = 'target_fqdn' LIMIT 1) AS host,\n       (SELECT json_extract(j.value, '$.value') FROM events e, json_each(e.serialized) j WHERE e.alert_events = la.id AND json_extract(j.value, '$.key') = 'uri' LIMIT 1) AS uri\nFROM local_alerts la WHERE la.kind = 'waf' ORDER BY la.ts DESC LIMIT 200",
+          "rawQueryText": "WITH local_alerts AS (\n  SELECT a.*, CAST(strftime('%s', substr(a.created_at,1,19)) AS INTEGER) AS ts\n  FROM alerts a\n  WHERE a.source_scope = 'Ip' AND a.source_ip <> '' AND a.simulated = 0\n    AND CAST(strftime('%s', substr(a.created_at,1,19)) AS INTEGER) BETWEEN $__from/1000 AND $__to/1000\n)\nSELECT la.ts AS time, la.source_ip AS ip, la.source_country AS country, la.source_as_name AS as_name,\n       replace(la.scenario, 'crowdsecurity/', '') AS rule,\n       (SELECT json_extract(j.value, '$.value') FROM events e, json_each(e.serialized) j WHERE e.alert_events = la.id AND json_extract(j.value, '$.key') = 'message' LIMIT 1) AS message,\n       (SELECT json_extract(j.value, '$.value') FROM events e, json_each(e.serialized) j WHERE e.alert_events = la.id AND json_extract(j.value, '$.key') = 'target_fqdn' LIMIT 1) AS host,\n       (SELECT json_extract(j.value, '$.value') FROM events e, json_each(e.serialized) j WHERE e.alert_events = la.id AND json_extract(j.value, '$.key') = 'uri' LIMIT 1) AS uri\nFROM local_alerts la WHERE la.kind = 'waf' ORDER BY la.ts DESC LIMIT 200",
+          "timeColumns": [
+            "time"
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "filterable": true
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        },
+        "sortBy": [
+          {
+            "displayName": "time",
+            "desc": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 27,
+      "type": "table",
+      "title": "WAF blocks by rule",
+      "description": "",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "crowdsec-db"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 101,
+        "w": 8,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "crowdsec-db"
+          },
+          "queryType": "table",
+          "queryText": "WITH local_alerts AS (\n  SELECT a.*, CAST(strftime('%s', substr(a.created_at,1,19)) AS INTEGER) AS ts\n  FROM alerts a\n  WHERE a.source_scope = 'Ip' AND a.source_ip <> '' AND a.simulated = 0\n    AND CAST(strftime('%s', substr(a.created_at,1,19)) AS INTEGER) BETWEEN $__from/1000 AND $__to/1000\n)\nSELECT replace(scenario, 'crowdsecurity/', '') AS rule, count(*) AS blocks, count(DISTINCT source_ip) AS ips\nFROM local_alerts WHERE kind = 'waf' GROUP BY 1 ORDER BY blocks DESC",
+          "rawQueryText": "WITH local_alerts AS (\n  SELECT a.*, CAST(strftime('%s', substr(a.created_at,1,19)) AS INTEGER) AS ts\n  FROM alerts a\n  WHERE a.source_scope = 'Ip' AND a.source_ip <> '' AND a.simulated = 0\n    AND CAST(strftime('%s', substr(a.created_at,1,19)) AS INTEGER) BETWEEN $__from/1000 AND $__to/1000\n)\nSELECT replace(scenario, 'crowdsecurity/', '') AS rule, count(*) AS blocks, count(DISTINCT source_ip) AS ips\nFROM local_alerts WHERE kind = 'waf' GROUP BY 1 ORDER BY blocks DESC",
+          "timeColumns": []
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "filterable": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "blocks"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "continuous-YlRd"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        },
+        "sortBy": [
+          {
+            "displayName": "blocks",
+            "desc": true
+          }
+        ]
+      }
     }
   ],
   "templating": {
