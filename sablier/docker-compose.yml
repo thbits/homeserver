@@ -13,7 +13,7 @@ services:
       - STRATEGY_DYNAMIC_SHOW_DETAILES_BY_DEFAULT=true
       - PROVIDER_DOCKER_STRATEGY=stop
     networks:
-      - internal
+      - edge
       - sablier-docker-api
 
   sablier-socket-proxy:
@@ -50,7 +50,7 @@ services:
       - sablier-docker-api
 
 networks:
-  internal:
+  edge:
     external: true
   sablier-docker-api:
     internal: true

@@ -19,7 +19,7 @@ services:
       - ${DATADIR}/crowdsec/data:/var/lib/crowdsec/data
       - ${DATADIR}/traefik/logs:/var/log/traefik:ro
     networks:
-      - internal
+      - edge
 
   crowdsec-dashboard:
     image: metabase/metabase:v0.64.4@sha256:91b1af493aa75dcb53085d3dd53caca1ca0089af2150a9dc07025be4f786f9fe
@@ -60,8 +60,8 @@ services:
       - traefik.docker.allownonrunning=true
       # Homepage configuration
     networks:
-      - internal
+      - edge
 
 networks:
-  internal:
+  edge:
     external: true
