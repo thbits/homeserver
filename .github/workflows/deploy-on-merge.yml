@@ -68,7 +68,9 @@ jobs:
             git -C "$cfg" status --short --untracked-files=no
             exit 1
           fi
-          before=$(git -C "$cfg" rev-parse HEAD)
+          # Diff from the last *successful* deploy, so re-running a deploy that
+          # failed after this step still restarts what changed.
+          before=$(cat "$cfg/.git/homeserver-deployed-sha" 2>/dev/null || git -C "$cfg" rev-parse HEAD)
           git -C "$cfg" fetch --quiet "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" +refs/heads/main:refs/remotes/origin/main
           git -C "$cfg" merge --ff-only --quiet "$GITHUB_SHA"
           echo "before=$before" >> "$GITHUB_OUTPUT"
@@ -148,3 +150,6 @@ jobs:
 
       - name: Cleanup old images
         run: docker image prune -a -f
+
+      - name: Record deployed commit
+        run: git -C "$CONFIGDIR" rev-parse HEAD > "$CONFIGDIR/.git/homeserver-deployed-sha"

@@ -12,6 +12,10 @@ services:
       - traefik.http.routers.homepage.middlewares=geoblock@file,crowdsec-bouncer@docker,authelia-forwardauth@docker
     environment:
       - UMASK=002
+      - PUID=${PUID}
+      - PGID=${PGID}
+      # stdout only: the file log under config/logs captured widget URLs with API keys
+      - LOG_TARGETS=stdout
       - TZ=${TIMEZONE}
       - HOMEPAGE_ALLOWED_HOSTS=${LOCAL_IP}:5000,home.${DOMAIN_NAME}
       - HOMEPAGE_VAR_DOMAIN_NAME=${DOMAIN_NAME}
@@ -28,14 +32,51 @@ services:
       - HOMEPAGE_VAR_MAINTAINERR_API_KEY=${MAINTAINERR_API_KEY}
     volumes:
       - ${CONFIGDIR}/homepage/config:/app/config
-      - /var/run/docker.sock:/var/run/docker.sock:ro # (optional) For docker integrations
-      - /:/host/root:ro
+      # Any directory on the root filesystem gives the "Storage" widget the
+      # root disk usage. /srv is empty, unlike mounting all of / (host secrets).
+      - /srv:/host/root:ro
     tmpfs:
       - /app/logs
     restart: unless-stopped
+    depends_on:
+      - homepage-socket-proxy
     networks:
       - internal
+      - homepage-docker-api
+
+  homepage-socket-proxy:
+    # Read-only Docker API for container status/stats and label discovery.
+    # Filters the Docker API so a compromised homepage no longer gets full
+    # (root-equivalent) control of the host. Only homepage may connect.
+    image: wollomatic/socket-proxy:1.12.0@sha256:a522d93fc041d15e79ce3179ffbfb74ceb3ca417133f74bb0ae3c0386bd103ca
+    container_name: homepage-socket-proxy
+    restart: unless-stopped
+    user: "65534:${DOCKER_GID:-990}"  # nobody + the host's docker group (socket access)
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 64m
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    command:
+      - '-loglevel=INFO'
+      - '-listenip=0.0.0.0'
+      - '-allowfrom=homepage'
+      - '-allowhealthcheck'
+      - '-watchdoginterval=300'
+      - '-stoponwatchdog'
+      - '-allowGET=(/v1\.[0-9]+)?/(version|_ping|info|containers/json|containers/[a-zA-Z0-9_.-]+/(json|stats))'
+      - '-allowHEAD=(/v1\.[0-9]+)?/_ping'
+    healthcheck:
+      test: ["CMD", "/healthcheck"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    networks:
+      - homepage-docker-api
 
 networks:
   internal:
     external: true
+  homepage-docker-api:
+    internal: true

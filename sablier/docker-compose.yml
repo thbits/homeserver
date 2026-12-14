@@ -3,17 +3,54 @@ services:
     image: sablierapp/sablier:1.18.0@sha256:c00c8a01c8c809dd258a8b362ad8ba9a9227753fc9857ae7506fd427175e038c
     container_name: sablier
     restart: unless-stopped
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock
+    depends_on:
+      - sablier-socket-proxy
     environment:
+      # Filtered Docker API: read + start/stop only (sablier-socket-proxy below)
+      - DOCKER_HOST=tcp://sablier-socket-proxy:2375
       - TZ=${TIMEZONE}
       - PROVIDER_NAME=docker
       - STRATEGY_DYNAMIC_SHOW_DETAILES_BY_DEFAULT=true
       - PROVIDER_DOCKER_STRATEGY=stop
     networks:
       - internal
+      - sablier-docker-api
+
+  sablier-socket-proxy:
+    # Docker API for scale-to-zero: read + POST start/stop. No create/exec.
+    # Filters the Docker API so a compromised sablier no longer gets full
+    # (root-equivalent) control of the host. Only sablier may connect.
+    image: wollomatic/socket-proxy:1.12.0@sha256:a522d93fc041d15e79ce3179ffbfb74ceb3ca417133f74bb0ae3c0386bd103ca
+    container_name: sablier-socket-proxy
+    restart: unless-stopped
+    user: "65534:${DOCKER_GID:-990}"  # nobody + the host's docker group (socket access)
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 64m
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    command:
+      - '-loglevel=INFO'
+      - '-listenip=0.0.0.0'
+      - '-allowfrom=sablier'
+      - '-allowhealthcheck'
+      - '-watchdoginterval=300'
+      - '-stoponwatchdog'
+      - '-allowGET=(/v1\.[0-9]+)?/(version|_ping|info|events|containers/json|containers/[a-zA-Z0-9_.-]+/json|networks|networks/[a-zA-Z0-9_.-]+)'
+      - '-allowHEAD=(/v1\.[0-9]+)?/_ping'
+      - '-allowPOST=(/v1\.[0-9]+)?/containers/[a-zA-Z0-9_.-]+/(start|stop)'
+    healthcheck:
+      test: ["CMD", "/healthcheck"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    networks:
+      - sablier-docker-api
 
 networks:
   internal:
     external: true
+  sablier-docker-api:
+    internal: true
 
