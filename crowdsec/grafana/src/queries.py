@@ -88,3 +88,38 @@ ORDER BY d.created_at DESC LIMIT 5000"""
 Q['origin_var'] = "SELECT DISTINCT origin FROM decisions ORDER BY origin"
 Q['decisions_by_origin'] = """SELECT origin, count(*) AS decisions FROM decisions
 WHERE until > strftime('%Y-%m-%d %H:%M:%S','now') GROUP BY 1 ORDER BY 2 DESC"""
+
+# ---- Login & WAF section -------------------------------------------------
+# Authelia's own DB (authentication_logs: every 1FA/2FA attempt). Its time
+# column carries a UTC offset, which strftime('%s', ...) honours.
+AUTH_TS = "CAST(strftime('%s', time) AS INTEGER)"
+AUTH_RANGE = f"{AUTH_TS} BETWEEN $__from/1000 AND $__to/1000"
+Q['login_failed_stat'] = f"SELECT count(*) AS failed FROM authentication_logs WHERE successful = 0 AND {AUTH_RANGE}"
+Q['login_ok_stat'] = f"SELECT count(*) AS successful FROM authentication_logs WHERE successful = 1 AND {AUTH_RANGE}"
+Q['login_timeline'] = f"""SELECT CAST({AUTH_TS} / max(60, $__interval_ms/1000) AS INTEGER) * max(60, $__interval_ms/1000) AS time,
+       CASE successful WHEN 1 THEN 'successful' ELSE 'failed' END AS result, count(*) AS logins
+FROM authentication_logs WHERE {AUTH_RANGE} GROUP BY 1, 2 ORDER BY 1"""
+Q['login_failed_by_ip'] = f"""SELECT remote_ip AS ip, count(*) AS failed, group_concat(DISTINCT username) AS users,
+       max({AUTH_TS}) AS last_attempt
+FROM authentication_logs WHERE successful = 0 AND {AUTH_RANGE}
+GROUP BY remote_ip ORDER BY failed DESC LIMIT 20"""
+Q['login_failed_table'] = f"""SELECT {AUTH_TS} AS time, username AS user, auth_type AS method, remote_ip AS ip,
+       CASE banned WHEN 1 THEN 'yes' ELSE '' END AS regulated
+FROM authentication_logs WHERE successful = 0 AND {AUTH_RANGE}
+ORDER BY id DESC LIMIT 200"""
+# crowdsec.db: login brute-force bans (homeserver/authelia-bf) and AppSec/WAF
+# blocks (alerts with kind 'waf', scenario = the rule that matched; details
+# are in the alert's events as a [{key, value}] JSON list).
+Q['authelia_bans_stat'] = f"WITH {LOCAL_ALERTS} SELECT count(*) AS bans FROM local_alerts WHERE scenario = 'homeserver/authelia-bf'"
+Q['waf_blocks_stat'] = f"WITH {LOCAL_ALERTS} SELECT count(*) AS blocks FROM local_alerts WHERE kind = 'waf'"
+EVMETA = "(SELECT json_extract(j.value, '$.value') FROM events e, json_each(e.serialized) j WHERE e.alert_events = la.id AND json_extract(j.value, '$.key') = '{k}' LIMIT 1)"
+Q['waf_table'] = f"""WITH {LOCAL_ALERTS}
+SELECT la.ts AS time, la.source_ip AS ip, la.source_country AS country, la.source_as_name AS as_name,
+       replace(la.scenario, 'crowdsecurity/', '') AS rule,
+       {EVMETA.format(k='message')} AS message,
+       {EVMETA.format(k='target_fqdn')} AS host,
+       {EVMETA.format(k='uri')} AS uri
+FROM local_alerts la WHERE la.kind = 'waf' ORDER BY la.ts DESC LIMIT 200"""
+Q['waf_by_rule'] = f"""WITH {LOCAL_ALERTS}
+SELECT replace(scenario, 'crowdsecurity/', '') AS rule, count(*) AS blocks, count(DISTINCT source_ip) AS ips
+FROM local_alerts WHERE kind = 'waf' GROUP BY 1 ORDER BY blocks DESC"""

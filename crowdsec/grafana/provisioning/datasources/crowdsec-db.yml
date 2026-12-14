@@ -12,3 +12,16 @@ datasources:
       path: /crowdsec-data/crowdsec.db
       pathPrefix: "file:"
       pathOptions: mode=ro
+  # Authelia's SQLite DB (only db.sqlite3 is mounted, read-only; not users.yaml).
+  # Used for authentication_logs (every login attempt). Secrets in it are
+  # encrypted with Authelia's storage key, which Grafana doesn't have.
+  - name: authelia-db
+    uid: authelia-db
+    type: frser-sqlite-datasource
+    access: proxy
+    isDefault: false
+    editable: false
+    jsonData:
+      path: /authelia-data/db.sqlite3
+      pathPrefix: "file:"
+      pathOptions: mode=ro

@@ -51,6 +51,8 @@ services:
       - ${CONFIGDIR}/crowdsec/grafana/provisioning:/etc/grafana/provisioning:ro
       - ${CONFIGDIR}/crowdsec/grafana/dashboards:/etc/grafana/dashboards/crowdsec:ro
       - ${DATADIR}/crowdsec/data:/crowdsec-data:ro
+      # Authelia's DB only (login attempts for the Login & WAF section), read-only
+      - ${CONFIGDIR}/authelia/config/db.sqlite3:/authelia-data/db.sqlite3:ro
     security_opt: [no-new-privileges:true]
     healthcheck:
       test: ["CMD-SHELL", "wget -q --spider http://localhost:3000/api/health || exit 1"]
