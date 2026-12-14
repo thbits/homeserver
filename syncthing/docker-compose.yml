@@ -12,7 +12,6 @@ services:
       - ${DATADIR}/syncthing/config:/config
       - ${DATADIR}/syncthing/data:/data1
     ports:
-      - 8384:8384       # Web UI
       - 22000:22000/tcp # TCP sync protocol
       - 22000:22000/udp # QUIC sync protocol
       - 21027:21027/udp # Discovery (IPv4)
