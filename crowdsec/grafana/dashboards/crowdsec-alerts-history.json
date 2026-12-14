@@ -1,0 +1,248 @@
+{
+  "uid": "crowdsec-alerts",
+  "title": "CS - Alerts History",
+  "tags": [
+    "crowdsec"
+  ],
+  "links": [
+    {
+      "title": "CrowdSec",
+      "type": "dashboards",
+      "tags": [
+        "crowdsec"
+      ],
+      "asDropdown": true,
+      "includeVars": false,
+      "keepTime": true
+    }
+  ],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "editable": false,
+  "time": {
+    "from": "now-7d",
+    "to": "now"
+  },
+  "refresh": "1m",
+  "graphTooltip": 1,
+  "description": "All alerts raised by this CrowdSec engine.",
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Alerts",
+      "description": "Alerts in the time range.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "crowdsec-db"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 8,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "crowdsec-db"
+          },
+          "queryType": "table",
+          "queryText": "WITH local_alerts AS (\n  SELECT a.*, CAST(strftime('%s', substr(a.created_at,1,19)) AS INTEGER) AS ts\n  FROM alerts a\n  WHERE a.source_scope = 'Ip' AND a.source_ip <> '' AND a.simulated = 0\n    AND CAST(strftime('%s', substr(a.created_at,1,19)) AS INTEGER) BETWEEN $__from/1000 AND $__to/1000\n) SELECT count(*) AS alerts FROM local_alerts",
+          "rawQueryText": "WITH local_alerts AS (\n  SELECT a.*, CAST(strftime('%s', substr(a.created_at,1,19)) AS INTEGER) AS ts\n  FROM alerts a\n  WHERE a.source_scope = 'Ip' AND a.source_ip <> '' AND a.simulated = 0\n    AND CAST(strftime('%s', substr(a.created_at,1,19)) AS INTEGER) BETWEEN $__from/1000 AND $__to/1000\n) SELECT count(*) AS alerts FROM local_alerts",
+          "timeColumns": []
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "orange"
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Attacking IPs",
+      "description": "Distinct source IPs.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "crowdsec-db"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 0,
+        "w": 8,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "crowdsec-db"
+          },
+          "queryType": "table",
+          "queryText": "WITH local_alerts AS (\n  SELECT a.*, CAST(strftime('%s', substr(a.created_at,1,19)) AS INTEGER) AS ts\n  FROM alerts a\n  WHERE a.source_scope = 'Ip' AND a.source_ip <> '' AND a.simulated = 0\n    AND CAST(strftime('%s', substr(a.created_at,1,19)) AS INTEGER) BETWEEN $__from/1000 AND $__to/1000\n) SELECT count(DISTINCT source_ip) AS ips FROM local_alerts",
+          "rawQueryText": "WITH local_alerts AS (\n  SELECT a.*, CAST(strftime('%s', substr(a.created_at,1,19)) AS INTEGER) AS ts\n  FROM alerts a\n  WHERE a.source_scope = 'Ip' AND a.source_ip <> '' AND a.simulated = 0\n    AND CAST(strftime('%s', substr(a.created_at,1,19)) AS INTEGER) BETWEEN $__from/1000 AND $__to/1000\n) SELECT count(DISTINCT source_ip) AS ips FROM local_alerts",
+          "timeColumns": []
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "red"
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Countries",
+      "description": "Distinct source countries.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "crowdsec-db"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 0,
+        "w": 8,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "crowdsec-db"
+          },
+          "queryType": "table",
+          "queryText": "WITH local_alerts AS (\n  SELECT a.*, CAST(strftime('%s', substr(a.created_at,1,19)) AS INTEGER) AS ts\n  FROM alerts a\n  WHERE a.source_scope = 'Ip' AND a.source_ip <> '' AND a.simulated = 0\n    AND CAST(strftime('%s', substr(a.created_at,1,19)) AS INTEGER) BETWEEN $__from/1000 AND $__to/1000\n) SELECT count(DISTINCT source_country) AS countries FROM local_alerts WHERE source_country <> ''",
+          "rawQueryText": "WITH local_alerts AS (\n  SELECT a.*, CAST(strftime('%s', substr(a.created_at,1,19)) AS INTEGER) AS ts\n  FROM alerts a\n  WHERE a.source_scope = 'Ip' AND a.source_ip <> '' AND a.simulated = 0\n    AND CAST(strftime('%s', substr(a.created_at,1,19)) AS INTEGER) BETWEEN $__from/1000 AND $__to/1000\n) SELECT count(DISTINCT source_country) AS countries FROM local_alerts WHERE source_country <> ''",
+          "timeColumns": []
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "purple"
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      }
+    },
+    {
+      "id": 4,
+      "type": "table",
+      "title": "Alerts History",
+      "description": "Every alert in the time range. Columns are filterable (funnel icon in the header).",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "crowdsec-db"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 24,
+        "h": 22
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "crowdsec-db"
+          },
+          "queryType": "table",
+          "queryText": "WITH local_alerts AS (\n  SELECT a.*, CAST(strftime('%s', substr(a.created_at,1,19)) AS INTEGER) AS ts\n  FROM alerts a\n  WHERE a.source_scope = 'Ip' AND a.source_ip <> '' AND a.simulated = 0\n    AND CAST(strftime('%s', substr(a.created_at,1,19)) AS INTEGER) BETWEEN $__from/1000 AND $__to/1000\n)\nSELECT la.id AS alert_id, la.ts AS date, la.scenario, la.source_ip AS ip, la.source_country AS country,\n       la.source_as_name AS as_name, la.events_count AS events,\n       CAST(strftime('%s', substr(la.started_at,1,19)) AS INTEGER) AS started,\n       CAST(strftime('%s', substr(la.stopped_at,1,19)) AS INTEGER) AS stopped,\n       CASE WHEN EXISTS (SELECT 1 FROM decisions d WHERE d.alert_decisions = la.id) THEN 'banned' ELSE '' END AS action,\n       m.machine_id AS machine, la.message\nFROM local_alerts la LEFT JOIN machines m ON m.id = la.machine_alerts\nORDER BY la.ts DESC",
+          "rawQueryText": "WITH local_alerts AS (\n  SELECT a.*, CAST(strftime('%s', substr(a.created_at,1,19)) AS INTEGER) AS ts\n  FROM alerts a\n  WHERE a.source_scope = 'Ip' AND a.source_ip <> '' AND a.simulated = 0\n    AND CAST(strftime('%s', substr(a.created_at,1,19)) AS INTEGER) BETWEEN $__from/1000 AND $__to/1000\n)\nSELECT la.id AS alert_id, la.ts AS date, la.scenario, la.source_ip AS ip, la.source_country AS country,\n       la.source_as_name AS as_name, la.events_count AS events,\n       CAST(strftime('%s', substr(la.started_at,1,19)) AS INTEGER) AS started,\n       CAST(strftime('%s', substr(la.stopped_at,1,19)) AS INTEGER) AS stopped,\n       CASE WHEN EXISTS (SELECT 1 FROM decisions d WHERE d.alert_decisions = la.id) THEN 'banned' ELSE '' END AS action,\n       m.machine_id AS machine, la.message\nFROM local_alerts la LEFT JOIN machines m ON m.id = la.machine_alerts\nORDER BY la.ts DESC",
+          "timeColumns": [
+            "date",
+            "started",
+            "stopped"
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "filterable": true
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        },
+        "sortBy": [
+          {
+            "displayName": "date",
+            "desc": true
+          }
+        ]
+      }
+    }
+  ],
+  "templating": {
+    "list": []
+  },
+  "annotations": {
+    "list": []
+  }
+}
