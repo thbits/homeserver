@@ -20,37 +20,18 @@ services:
       - ${DATADIR}/traefik/logs:/var/log/traefik:ro
     networks:
       - edge
-      - crowdsec-metrics   # Prometheus scrapes :6060
-
-  crowdsec-prometheus:
-    # Collects CrowdSec's metrics for the Grafana dashboards. Always on (it has
-    # to scrape continuously); only reachable on the private metrics network.
-    image: prom/prometheus:v3.17.0@sha256:a6f2ddb4d32d78318cb4b13444db5bc15121785be19b74599ae1067a9a20761c
-    container_name: crowdsec-prometheus
-    restart: unless-stopped
-    depends_on:
-      - crowdsec
-    command:
-      - --config.file=/etc/prometheus/prometheus.yml
-      - --storage.tsdb.path=/prometheus
-      - --storage.tsdb.retention.time=90d
-    volumes:
-      - ${CONFIGDIR}/crowdsec/prometheus:/etc/prometheus:ro
-      - crowdsec-prometheus:/prometheus
-    read_only: true
-    security_opt: [no-new-privileges:true]
-    networks:
-      - crowdsec-metrics
 
   crowdsec-dashboard:
-    # Grafana with CrowdSec's official dashboards, fully provisioned from git
+    # Grafana reading CrowdSec's own SQLite DB (read-only) with dashboards
+    # modelled on the old CrowdSec Metabase template, all provisioned from git
     # (crowdsec/grafana): no state, no accounts. Read-only for anonymous
     # visitors; access control is Authelia in front. Scaled to zero by Sablier.
     image: grafana/grafana:13.4.0@sha256:0dcf4655bb133fe9f477dadc16c89b28d3da234b4598221ea693c391ac0d68b2
     container_name: crowdsec-dashboard
     restart: unless-stopped
+    user: "472:${PGID}"   # grafana uid + servarr group: crowdsec.db is root:servarr 0640
     depends_on:
-      - crowdsec-prometheus
+      - crowdsec
     environment:
       - GF_SERVER_ROOT_URL=https://crowdsec.${DOMAIN_NAME}/
       - GF_AUTH_ANONYMOUS_ENABLED=true
@@ -59,13 +40,15 @@ services:
       - GF_AUTH_BASIC_ENABLED=false
       - GF_SECURITY_DISABLE_INITIAL_ADMIN_CREATION=true
       - GF_USERS_ALLOW_SIGN_UP=false
-      - GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH=/etc/grafana/dashboards/crowdsec/crowdsec-overview.json
+      - GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH=/etc/grafana/dashboards/crowdsec/crowdsec-main.json
+      - GF_PLUGINS_PREINSTALL_SYNC=frser-sqlite-datasource@4.0.10
       - GF_ANALYTICS_REPORTING_ENABLED=false
       - GF_ANALYTICS_CHECK_FOR_UPDATES=false
       - GF_NEWS_NEWS_FEED_ENABLED=false
     volumes:
       - ${CONFIGDIR}/crowdsec/grafana/provisioning:/etc/grafana/provisioning:ro
       - ${CONFIGDIR}/crowdsec/grafana/dashboards:/etc/grafana/dashboards/crowdsec:ro
+      - ${DATADIR}/crowdsec/data:/crowdsec-data:ro
     security_opt: [no-new-privileges:true]
     healthcheck:
       test: ["CMD-SHELL", "wget -q --spider http://localhost:3000/api/health || exit 1"]
@@ -94,13 +77,7 @@ services:
       - traefik.docker.allownonrunning=true
     networks:
       - edge
-      - crowdsec-metrics   # queries Prometheus
 
 networks:
   edge:
     external: true
-  crowdsec-metrics:
-    internal: true
-
-volumes:
-  crowdsec-prometheus:

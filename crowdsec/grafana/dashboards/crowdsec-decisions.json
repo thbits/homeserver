@@ -1,0 +1,281 @@
+{
+  "uid": "crowdsec-decisions",
+  "title": "CS - Actives Decisions List",
+  "tags": [
+    "crowdsec"
+  ],
+  "links": [
+    {
+      "title": "CrowdSec",
+      "type": "dashboards",
+      "tags": [
+        "crowdsec"
+      ],
+      "asDropdown": true,
+      "includeVars": false,
+      "keepTime": true
+    }
+  ],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "editable": false,
+  "time": {
+    "from": "now-7d",
+    "to": "now"
+  },
+  "refresh": "1m",
+  "graphTooltip": 1,
+  "description": "Decisions currently in force.",
+  "panels": [
+    {
+      "id": 1,
+      "type": "piechart",
+      "title": "Active decisions by origin",
+      "description": "",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "crowdsec-db"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "crowdsec-db"
+          },
+          "queryType": "table",
+          "queryText": "SELECT origin, count(*) AS decisions FROM decisions\nWHERE until > strftime('%Y-%m-%d %H:%M:%S','now') GROUP BY 1 ORDER BY 2 DESC",
+          "rawQueryText": "SELECT origin, count(*) AS decisions FROM decisions\nWHERE until > strftime('%Y-%m-%d %H:%M:%S','now') GROUP BY 1 ORDER BY 2 DESC",
+          "timeColumns": []
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "pieType": "donut",
+        "reduceOptions": {
+          "values": true,
+          "calcs": [],
+          "fields": "/^decisions$/"
+        },
+        "displayLabels": [
+          "value"
+        ],
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "values": [
+            "value"
+          ]
+        }
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Active local bans",
+      "description": "Banned by this engine or cscli.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "crowdsec-db"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 0,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "crowdsec-db"
+          },
+          "queryType": "table",
+          "queryText": "SELECT count(*) AS bans FROM decisions WHERE origin IN ('crowdsec','cscli') AND type = 'ban' AND until > strftime('%Y-%m-%d %H:%M:%S','now')",
+          "rawQueryText": "SELECT count(*) AS bans FROM decisions WHERE origin IN ('crowdsec','cscli') AND type = 'ban' AND until > strftime('%Y-%m-%d %H:%M:%S','now')",
+          "timeColumns": []
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "dark-red"
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Community blocklist",
+      "description": "From CAPI and subscribed lists.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "crowdsec-db"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 0,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "crowdsec-db"
+          },
+          "queryType": "table",
+          "queryText": "SELECT count(*) AS ips FROM decisions WHERE origin NOT IN ('crowdsec','cscli') AND until > strftime('%Y-%m-%d %H:%M:%S','now')",
+          "rawQueryText": "SELECT count(*) AS ips FROM decisions WHERE origin NOT IN ('crowdsec','cscli') AND until > strftime('%Y-%m-%d %H:%M:%S','now')",
+          "timeColumns": []
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      }
+    },
+    {
+      "id": 4,
+      "type": "table",
+      "title": "Actives Decisions List",
+      "description": "Decisions in force for the selected origins (top of the page). Community lists are large; the table shows the newest 5000.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "crowdsec-db"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 24,
+        "h": 20
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "crowdsec-db"
+          },
+          "queryType": "table",
+          "queryText": "SELECT d.value, d.scope, d.type, d.origin, d.scenario AS reason,\n       CAST(strftime('%s', substr(d.until,1,19)) AS INTEGER) AS until,\n       CAST(strftime('%s', substr(d.created_at,1,19)) AS INTEGER) AS date,\n       a.source_country AS country, a.source_as_name AS as_name, d.simulated AS simulation, d.alert_decisions AS alert_id\nFROM decisions d LEFT JOIN alerts a ON a.id = d.alert_decisions\nWHERE d.until > strftime('%Y-%m-%d %H:%M:%S','now') AND d.origin IN (${origin:sqlstring})\nORDER BY d.created_at DESC LIMIT 5000",
+          "rawQueryText": "SELECT d.value, d.scope, d.type, d.origin, d.scenario AS reason,\n       CAST(strftime('%s', substr(d.until,1,19)) AS INTEGER) AS until,\n       CAST(strftime('%s', substr(d.created_at,1,19)) AS INTEGER) AS date,\n       a.source_country AS country, a.source_as_name AS as_name, d.simulated AS simulation, d.alert_decisions AS alert_id\nFROM decisions d LEFT JOIN alerts a ON a.id = d.alert_decisions\nWHERE d.until > strftime('%Y-%m-%d %H:%M:%S','now') AND d.origin IN (${origin:sqlstring})\nORDER BY d.created_at DESC LIMIT 5000",
+          "timeColumns": [
+            "until",
+            "date"
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "filterable": true
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        },
+        "sortBy": [
+          {
+            "displayName": "date",
+            "desc": true
+          }
+        ]
+      }
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "origin",
+        "label": "Origin",
+        "type": "query",
+        "datasource": {
+          "type": "frser-sqlite-datasource",
+          "uid": "crowdsec-db"
+        },
+        "refresh": 1,
+        "multi": true,
+        "includeAll": true,
+        "query": {
+          "queryText": "SELECT DISTINCT origin FROM decisions ORDER BY origin",
+          "rawQueryText": "SELECT DISTINCT origin FROM decisions ORDER BY origin",
+          "queryType": "table",
+          "timeColumns": []
+        },
+        "definition": "SELECT DISTINCT origin FROM decisions ORDER BY origin",
+        "current": {
+          "selected": true,
+          "text": [
+            "crowdsec"
+          ],
+          "value": [
+            "crowdsec"
+          ]
+        },
+        "options": [],
+        "sort": 1
+      }
+    ]
+  },
+  "annotations": {
+    "list": []
+  }
+}

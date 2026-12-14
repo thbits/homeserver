@@ -1,0 +1,14 @@
+apiVersion: 1
+datasources:
+  # CrowdSec's own SQLite database, mounted read-only. The plugin opens it as
+  # file:/crowdsec-data/crowdsec.db?mode=ro and also adds _pragma=query_only.
+  - name: crowdsec-db
+    uid: crowdsec-db
+    type: frser-sqlite-datasource
+    access: proxy
+    isDefault: true
+    editable: false
+    jsonData:
+      path: /crowdsec-data/crowdsec.db
+      pathPrefix: "file:"
+      pathOptions: mode=ro
