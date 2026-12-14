@@ -28,8 +28,8 @@ services:
       - homepage.widget.key=${BAZARR_API_KEY}
     restart: unless-stopped
     networks:
-      - internal
+      - media
 
 networks:
-  internal:
+  media:
     external: true

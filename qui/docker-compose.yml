@@ -11,7 +11,7 @@ services:
       - QUI__LOG_LEVEL=INFO
       - QUI__DISABLE_SELF_UPDATE=true
       - QUI__AUTH_DISABLED=true
-      - QUI__AUTH_DISABLED_ALLOWED_CIDRS=172.20.1.0/24
+      - QUI__AUTH_DISABLED_ALLOWED_CIDRS=172.20.2.0/24
       - QUI__I_ACKNOWLEDGE_THIS_IS_A_BAD_IDEA=true
       - QUI__ALLOWED_HOSTS=qui.${DOMAIN_NAME},qui
     volumes:
@@ -37,8 +37,8 @@ services:
       - homepage.widget.fields=["seed", "upload", "ratio", "freeSpace"]
     restart: unless-stopped
     networks:
-      - internal
+      - media
 
 networks:
-  internal:
+  media:
     external: true

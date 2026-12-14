@@ -21,8 +21,8 @@ services:
       - homepage.href=http://newtarr.${DOMAIN_NAME}/
       - homepage.description=Fetches missing episodes and movies
     networks:
-      - internal
+      - media
 
 networks:
-  internal:
+  media:
     external: true

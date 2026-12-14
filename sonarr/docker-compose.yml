@@ -11,6 +11,7 @@ services:
       - TZ=${TIMEZONE}
     labels:
       - traefik.enable=true
+      - traefik.docker.network=media
       - traefik.http.routers.sonarr.rule=Host(`sonarr.${DOMAIN_NAME}`)
       - traefik.http.routers.sonarr.entrypoints=websecure
       - traefik.http.routers.sonarr.tls=true
@@ -28,8 +29,11 @@ services:
       - homepage.widget.enableQueue=true
     restart: unless-stopped
     networks:
-      - internal
+      - media
+      - arr-api
 
 networks:
-  internal:
+  arr-api:
+    external: true
+  media:
     external: true
