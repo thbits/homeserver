@@ -24,7 +24,11 @@ set_pref() { # set_pref 'WebUI\Key' value   -> [Preferences] section
 
 set_pref 'WebUI\AuthSubnetWhitelistEnabled' true
 set_pref 'WebUI\AuthSubnetWhitelist' '172.20.2.0/24'
-set_pref 'WebUI\HostHeaderValidation' true
+# Host-header validation stays off: with it on, qBittorrent 5.2 rejected the
+# plain 'qbittorrent' entry (Sonarr/Radarr/qui/homepage send Host: qbittorrent:8181)
+# even though it is in ServerDomains. The WebUI is no longer published on the
+# host and is reachable only from the media network, so it adds little here.
+set_pref 'WebUI\HostHeaderValidation' false
 set_pref 'WebUI\ServerDomains' "qbittorrent.${DOMAIN_NAME:?};qbittorrent"
 set_pref 'WebUI\UseUPnP' false
 echo "[webui-access] WebUI access settings enforced"
