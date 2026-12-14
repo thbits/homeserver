@@ -21,6 +21,7 @@
 
 # Current backup paths:
 /data/git/homeserver/.env
+/data/git/homeserver/authelia/config
 /data/backrest
 /data/bazarr
 /data/newtarr
