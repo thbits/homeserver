@@ -69,7 +69,8 @@ entryPoints:
 # Docker provider configuration
 providers:
   docker:
-    endpoint: unix:///var/run/docker.sock
+    # Filtered, read-only Docker API (traefik-socket-proxy in docker-compose.yml)
+    endpoint: tcp://traefik-socket-proxy:2375
     exposedByDefault: false
     watch: true
   file:

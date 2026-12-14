@@ -39,16 +39,51 @@ services:
       - homepage.href=http://traefik.${DOMAIN_NAME}/
       - homepage.description=Reverse proxy and load balancer
     volumes:
-      - /var/run/docker.sock:/var/run/docker.sock:ro
       - ${CONFIGDIR}/traefik/traefik.yml:/etc/traefik/traefik.yml:ro
       - ${CONFIGDIR}/traefik/dynamic-configuration.yml:/etc/traefik/dynamic-configuration.yml:ro
       - ${DATADIR}/traefik/letsencrypt:/letsencrypt
       - ${DATADIR}/traefik/logs:/logs
+    depends_on:
+      - traefik-socket-proxy
     networks:
       - traefik_external
       - internal
+      - traefik-docker-api
+
+  traefik-socket-proxy:
+    # Read-only Docker API for the docker provider (list/inspect/events/networks).
+    # Filters the Docker API so a compromised traefik no longer gets full
+    # (root-equivalent) control of the host. Only traefik may connect.
+    image: wollomatic/socket-proxy:1.12.0@sha256:a522d93fc041d15e79ce3179ffbfb74ceb3ca417133f74bb0ae3c0386bd103ca
+    container_name: traefik-socket-proxy
+    restart: unless-stopped
+    user: "65534:${DOCKER_GID:-990}"  # nobody + the host's docker group (socket access)
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 64m
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    command:
+      - '-loglevel=INFO'
+      - '-listenip=0.0.0.0'
+      - '-allowfrom=traefik'
+      - '-allowhealthcheck'
+      - '-watchdoginterval=300'
+      - '-stoponwatchdog'
+      - '-allowGET=(/v1\.[0-9]+)?/(version|_ping|info|events|containers/json|containers/[a-zA-Z0-9_.-]+/json|networks|networks/[a-zA-Z0-9_.-]+)'
+      - '-allowHEAD=(/v1\.[0-9]+)?/_ping'
+    healthcheck:
+      test: ["CMD", "/healthcheck"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    networks:
+      - traefik-docker-api
 
 networks:
+  traefik-docker-api:
+    internal: true
   traefik_external:
     name: traefik_external
     driver: bridge

@@ -2,9 +2,7 @@
 # For configuration options and examples, please see:
 # https://gethomepage.dev/en/configs/docker/
 
-# my-docker:
-#   host: 127.0.0.1
-#   port: 2375
-
+# Filtered, read-only Docker API (homepage-socket-proxy in docker-compose.yml)
 my-docker:
-  socket: /var/run/docker.sock
+  host: homepage-socket-proxy
+  port: 2375
