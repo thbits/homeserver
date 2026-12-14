@@ -4,7 +4,7 @@ services:
     container_name: crowdsec
     restart: unless-stopped
     environment:
-      - COLLECTIONS=crowdsecurity/traefik crowdsecurity/http-cve crowdsecurity/base-http-scenarios crowdsecurity/whitelist-good-actors crowdsecurity/http-dos
+      - COLLECTIONS=crowdsecurity/traefik crowdsecurity/http-cve crowdsecurity/base-http-scenarios crowdsecurity/whitelist-good-actors crowdsecurity/http-dos crowdsecurity/appsec-virtual-patching crowdsecurity/appsec-generic-rules
       - GID=${PGID}
       - TZ=${TIMEZONE}
       - DISABLE_ONLINE_API=false
@@ -16,6 +16,8 @@ services:
     volumes:
       - ${DATADIR}/crowdsec/config:/etc/crowdsec
       - ${CONFIGDIR}/crowdsec/config/acquis.yaml:/etc/crowdsec/acquis.yaml:ro
+      # local scenario: Authelia login brute force from the Traefik access log
+      - ${CONFIGDIR}/crowdsec/config/scenarios/homeserver-authelia-bf.yaml:/etc/crowdsec/scenarios/homeserver-authelia-bf.yaml:ro
       - ${DATADIR}/crowdsec/data:/var/lib/crowdsec/data
       - ${DATADIR}/traefik/logs:/var/log/traefik:ro
     networks:

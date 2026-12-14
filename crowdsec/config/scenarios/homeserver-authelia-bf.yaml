@@ -1,0 +1,32 @@
+# Brute force against the Authelia login, detected from Traefik's access log.
+#
+# Why not the hub's LePresidente/authelia collection: Authelia's own log takes
+# the client IP from the *first* X-Forwarded-For entry, which a client can
+# spoof through Cloudflare (CF appends the real IP). Traefik's JSON access log
+# gives CrowdSec the *last* hop, i.e. the IP Cloudflare saw.
+#
+# A failed first factor (password) or second factor (TOTP/WebAuthn) is a POST to
+# /api/firstfactor or /api/secondfactor/* answered with 401/403. Same thresholds
+# as LePresidente/authelia-bf: more than 5 failures, leaking one per 20s.
+type: leaky
+name: homeserver/authelia-bf
+description: "Authelia login brute force (failed first/second factor), from the Traefik access log"
+filter: |
+  evt.Meta.log_type == 'http_access-log' &&
+  evt.Unmarshaled.traefik.RouterName == 'authelia@docker' &&
+  evt.Meta.http_verb == 'POST' &&
+  (evt.Meta.http_path startsWith '/api/firstfactor' || evt.Meta.http_path startsWith '/api/secondfactor') &&
+  evt.Meta.http_status in ['401', '403']
+groupby: evt.Meta.source_ip
+capacity: 5
+leakspeed: 20s
+blackhole: 1m
+labels:
+  service: authelia
+  behavior: "http:bruteforce"
+  confidence: 3
+  spoofable: 0
+  classification:
+    - attack.T1110
+  label: "Authelia login brute force"
+  remediation: true

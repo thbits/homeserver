@@ -4,3 +4,13 @@ filenames:
   - /var/log/traefik/access.log
 labels:
   type: traefik
+---
+# AppSec (WAF): the Traefik bouncer forwards each request here for inspection
+# (crowdsecurity/appsec-default: virtual patches + generic rules block in-band,
+# experimental rules only alert). Reachable by Traefik over the edge network.
+source: appsec
+listen_addr: 0.0.0.0:7422
+appsec_configs:
+  - crowdsecurity/appsec-default
+labels:
+  type: appsec
