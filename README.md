@@ -428,6 +428,18 @@ transcode and re-downloading.
 **If you ever re-add that custom format to a Sonarr profile at its TRaSH default, transcoded episodes
 will start being replaced.**
 
+#### Sonarr upgrade floors
+
+Sonarr keeps upgrading a file while **either** cutoff is unmet, so the three upgrading Sonarr profiles set
+both cutoffs as low floors. Only files that are clearly bad get replaced:
+
+- `until_quality` is the lowest acceptable quality: `WEB 1080p` on `WEB-1080p`, and `HDTV-2160p` on
+  `WEB-2160p` and `1080p/4K`. A WEB file at the profile's resolution, or any 4K file, is final. In
+  `1080p/4K` every 4K quality ranks above every 1080p one, so 1080p still upgrades to 4K, but 4K never
+  changes.
+- `until_score: 0` means only a file that matches an Unwanted custom format (negative score) is replaced
+  on score alone.
+
 ### 8. Maintainerr Configuration
 
 Deletes **already-watched** movies and TV seasons once free space gets tight, at
