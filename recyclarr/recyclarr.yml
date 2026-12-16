@@ -245,16 +245,23 @@ sonarr:
           - name: 1080p/4K
             score: 100
 
-    # Quality Profiles - quality upgrades enabled, but CF-score upgrades gated to
-    # large improvements only via min_upgrade_format_score (Anime stays fully static).
+    # Quality Profiles - upgrades only replace files that are clearly BAD.
+    # Sonarr keeps upgrading while EITHER cutoff is unmet (quality below until_quality
+    # OR score below until_score), so both are set as low floors, not high targets:
+    #   - until_quality = lowest acceptable quality (a WEB file at the profile's
+    #     resolution, or any 4K file, is final; no WEB -> Bluray swaps)
+    #   - until_score: 0 = only files matching an Unwanted CF (LQ, Upscaled, Bad Dual
+    #     Groups, ...) get replaced on score; min_format_score: 0 already blocks
+    #     grabbing those, so this only catches legacy/manual imports.
+    # Anime stays fully static.
     quality_profiles:
       - name: WEB-1080p
         reset_unmatched_scores:
           enabled: true
         upgrade:
-          allowed: true  # Quality upgrades (720p -> 1080p, WEB -> Bluray) stay enabled
-          until_quality: Bluray-1080p
-          until_score: 10000
+          allowed: true  # Only 720p / HDTV-1080p files get upgraded
+          until_quality: WEB 1080p
+          until_score: 0
         min_format_score: 0
         # Only re-download for a LARGE scoring improvement. Deltas in this profile:
         # repack +5..7, tier hop +50..100, streaming tag +75, HDR +500,
@@ -281,9 +288,9 @@ sonarr:
         reset_unmatched_scores:
           enabled: true
         upgrade:
-          allowed: true  # Quality upgrades stay enabled
-          until_quality: Bluray-2160p
-          until_score: 10000
+          allowed: true  # Any 4K file is final (HDTV-2160p is the lowest quality here)
+          until_quality: HDTV-2160p
+          until_score: 0
         min_format_score: 0
         # See WEB-1080p above: only large scoring improvements (HDR +500,
         # unknown group -> tiered group +1600) trigger a re-download.
@@ -324,26 +331,29 @@ sonarr:
         reset_unmatched_scores:
           enabled: true
         upgrade:
-          allowed: true  # 1080p -> 4K quality upgrades stay enabled
-          until_quality: WEB 2160p
-          until_score: 10000
+          allowed: true  # 1080p -> 4K upgrades stay enabled; any 4K file is final
+          until_quality: HDTV-2160p
+          until_score: 0
         min_format_score: 0
         # See WEB-1080p above: only large scoring improvements (HDR +500,
         # unknown group -> tiered group +1600) trigger a re-download.
         min_upgrade_format_score: 200
         quality_sort: top
+        # Every 4K quality ranks above every 1080p one, so until_quality: HDTV-2160p
+        # means "already 4K = done". (Previously WEB 1080p outranked Bluray-2160p,
+        # so a Bluray-2160p file could be "upgraded" to a WEB 1080p release.)
         qualities:
           - name: WEB 2160p
             qualities:
               - WEBDL-2160p
               - WEBRip-2160p
+          - name: Bluray-2160p
+          - name: HDTV-2160p
           - name: WEB 1080p
             qualities:
               - WEBDL-1080p
               - WEBRip-1080p
-          - name: Bluray-2160p
           - name: Bluray-1080p
-          - name: HDTV-2160p
           - name: HDTV-1080p
           - name: WEB 720p
             qualities:
