@@ -12,6 +12,7 @@ services:
       - ${DATADIR}/library/media:/data/media
     labels:
       - traefik.enable=true
+      - traefik.docker.network=media
       - traefik.http.routers.bazarr.rule=Host(`bazarr.${DOMAIN_NAME}`)
       - traefik.http.routers.bazarr.entrypoints=websecure
       - traefik.http.routers.bazarr.tls=true
@@ -29,7 +30,10 @@ services:
     restart: unless-stopped
     networks:
       - media
+      - jellyfin  # Jellyfin integration (http://jellyfin:8096)
 
 networks:
+  jellyfin:
+    external: true
   media:
     external: true

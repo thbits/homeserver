@@ -19,6 +19,7 @@ services:
       - ${DATADIR}/library/media:/library
     labels:
       - traefik.enable=true
+      - traefik.docker.network=app-unmanic
       - traefik.http.routers.unmanic.rule=Host(`unmanic.${DOMAIN_NAME}`)
       - traefik.http.routers.unmanic.entrypoints=websecure
       - traefik.http.routers.unmanic.tls=true
@@ -35,7 +36,10 @@ services:
     restart: unless-stopped
     networks:
       - app-unmanic
+      - jellyfin  # notify_jellyfin plugin (http://jellyfin:8096)
 
 networks:
   app-unmanic:
+    external: true
+  jellyfin:
     external: true
