@@ -8,7 +8,14 @@ http:
           logLocalRequests: false
           logAllowedRequests: false
           logApiRequests: false
-          api: "https://get.geojs.io/v1/ip/country/{ip}"
+          # Take the country from Cloudflare's CF-IPCountry header (the domain is
+          # proxied by Cloudflare), so normal traffic never calls the API below.
+          # Without it, a cache miss sends every parallel request (e.g. ~40
+          # homepage widget calls) to geojs.io; a lookup slower than apiTimeoutMs
+          # is answered with a silent 403, and that burst of 403s gets the
+          # client banned by CrowdSec's http-probing scenario.
+          ipGeolocationHttpHeaderField: "CF-IPCountry"
+          api: "https://get.geojs.io/v1/ip/country/{ip}"  # fallback if the header is missing
           apiTimeoutMs: 750
           cacheSize: 25
           forceMonthlyUpdate: true
