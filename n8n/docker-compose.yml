@@ -1,6 +1,6 @@
 services:
   n8n:
-    image: docker.io/n8nio/n8n:2.50.7@sha256:33bb79c41ffa1a0ed1bdb54a8b477ded52ff5c379ece151906c6b03defee93fd
+    image: docker.io/n8nio/n8n:2.50.14@sha256:73e637a3698f1fe38b7d876e342010e8556c9c0cb20b9b5d5deeac391a8d0b8d
     container_name: n8n
     user: "1000:1000"
     restart: unless-stopped
