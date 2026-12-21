@@ -16,9 +16,9 @@ update type.
 auto-merge for its PRs, so GitHub merges a PR the moment this status turns
 green. To keep merges to Renovate's Sunday window, a PR whose images are old
 enough stays pending outside Sunday 06:00-16:00 Asia/Jerusalem; release-age.yml
-re-checks open PRs every 30 minutes during the window. PRs labelled
-`manual-merge` (majors, Jellyfin minors) have no auto-merge, so they go green
-as soon as they are old enough. PRs not opened by Renovate pass at once.
+re-checks open PRs every 30 minutes during the window. Majors (label
+`release-age/30d`) are merged by hand, so they go green as soon as they are
+old enough. PRs not opened by Renovate pass at once.
 
 Release date of a new version = the earliest of:
   - the matching GitHub release in the image's source repo
@@ -47,7 +47,7 @@ IMAGE_RE = re.compile(r"^\s*image:\s*[\"']?([^\s\"'#]+)")
 # Dates before this are placeholders (reproducible builds set 1970 or 0001).
 OLDEST_REAL_DATE = dt.datetime(2015, 1, 1, tzinfo=UTC)
 RENOVATE_LOGIN = "renovate[bot]"
-MANUAL_LABEL = "manual-merge"
+MAJOR_LABEL = "release-age/30d"  # majors: merged by hand, not held to the window
 # Merge window: keep in step with automergeSchedule in .github/renovate.json5.
 WINDOW_TZ = ZoneInfo("Asia/Jerusalem")
 WINDOW_WEEKDAY = 6  # Sunday (Monday is 0)
@@ -307,7 +307,7 @@ def evaluate(gh, reg, pr, now, days_override=None):
         return "success", "not a Renovate PR"
     state, description = age_check(gh, reg, pr, now, days_override)
     labels = [l["name"] for l in pr.get("labels", [])]
-    if state == "success" and MANUAL_LABEL not in labels and not in_merge_window(now):
+    if state == "success" and MAJOR_LABEL not in labels and not in_merge_window(now):
         return "pending", f"ready, waiting for the merge window (Sunday 06:00-16:00 Asia/Jerusalem): {description}"
     return state, description
 

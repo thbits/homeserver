@@ -73,13 +73,13 @@
       addLabels: ['release-age/7d'],
     },
     {
-      description: 'Major updates: wait 30 days, then open a PR to merge manually. manual-merge lets release-age go green outside the Sunday window.',
+      description: 'Major updates: wait 30 days, then open a PR to merge manually. release-age (release_age.py) does not hold release-age/30d PRs to the Sunday window.',
       matchUpdateTypes: [
         'major',
       ],
       minimumReleaseAge: '30 days',
       automerge: false,
-      addLabels: ['release-age/30d', 'manual-merge'],
+      addLabels: ['release-age/30d'],
     },
     {
       description: 'linuxserver qbittorrent has a stale 20.04.1 tag (old base-image versioning); stay on the real 5.x line.',
@@ -104,7 +104,6 @@
         'minor',
       ],
       automerge: false,
-      addLabels: ['manual-merge'],
     },
   ],
 }
