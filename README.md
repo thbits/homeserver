@@ -653,7 +653,8 @@ This project uses **Renovate** for automated dependency updates.
 - **Patch updates** (and digest/rebuild updates): wait 3 days after release, then auto-merge
 - **Minor updates:** wait 7 days after release, then auto-merge (except Jellyfin minors, which get a PR because they can carry DB migrations)
 - **Major updates:** wait 30 days after release, then open a PR for manual merge
-- **Release-age check:** Renovate can only date Docker Hub images (and not ones with more than 1000 tags), so the `release-age` workflow (`.github/workflows/release-age.yml`) enforces the waits for every image. It sets a pending status on each Renovate PR until its images are old enough, using the GitHub release date, Docker Hub push date or image build date, whichever is earliest. Renovate only auto-merges PRs whose checks are green
+- **Release-age check:** Renovate can only date Docker Hub images (and not ones with more than 1000 tags), so the `release-age` workflow (`.github/workflows/release-age.yml`) enforces the waits for every image. It sets a pending status on each Renovate PR until its images are old enough, using the GitHub release date, Docker Hub push date or image build date, whichever is earliest. On auto-merge PRs it also stays pending outside the Sunday window. PRs not opened by Renovate pass at once
+- **Merging:** `release-age` is a required check on `main`, and Renovate turns on GitHub auto-merge for patch, minor and digest PRs. GitHub merges each one as soon as its check turns green, so every PR that is ready merges on the same Sunday (Renovate on its own merges only one PR per run). Majors get no auto-merge and go green as soon as they are 30 days old, for you to merge. Jellyfin minors get no auto-merge either and go green in the Sunday window
 - **Discovery:** Automatically finds all `docker-compose.yml` files in the repository
 - **Security:** Docker images are pinned with digests for immutable references
 

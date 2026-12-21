@@ -11,16 +11,24 @@
   automergeSchedule: [
     'after 6am and before 4pm on sunday',
   ],
+  // Don't push to PR branches outside the Sunday window: a newer version
+  // pushed midweek would restart its release-age wait.
+  updateNotScheduled: false,
   prHourlyLimit: 0,
-  prConcurrentLimit: 10,
-  // Renovate merges its own PRs, and only once every status check on the PR is
-  // green: that includes the `release-age` check (.github/workflows/release-age.yml),
-  // which holds a PR until its images are old enough. GitHub's own auto-merge
-  // stays off because main has no required checks, so it would merge at once.
+  prConcurrentLimit: 0,
+  // GitHub merges the PRs, not Renovate: Renovate merges at most one PR per run,
+  // and the hosted app runs only every few hours. Renovate turns on GitHub
+  // auto-merge for each auto-merge PR, and GitHub merges it as soon as the
+  // required `release-age` check on main turns green
+  // (.github/workflows/release-age.yml). That check holds a PR until its images
+  // are old enough, and holds it outside the Sunday window too.
   automergeType: 'pr',
   automergeStrategy: 'squash',
-  platformAutomerge: false,
+  platformAutomerge: true,
   ignoreTests: false,
+  // Rebasing every PR after each merge only resets its checks; PRs touch
+  // separate files, so rebase only on a conflict.
+  rebaseWhen: 'conflicted',
   // Create branches only after minimumReleaseAge has passed, so the release-age
   // 'pending' status check never blocks PR creation.
   internalChecksFilter: 'strict',
@@ -65,7 +73,7 @@
       addLabels: ['release-age/7d'],
     },
     {
-      description: 'Major updates: wait 30 days, then open a PR to merge manually.',
+      description: 'Major updates: wait 30 days, then open a PR to merge manually. release-age (release_age.py) does not hold release-age/30d PRs to the Sunday window.',
       matchUpdateTypes: [
         'major',
       ],
