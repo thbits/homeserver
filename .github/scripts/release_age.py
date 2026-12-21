@@ -10,8 +10,15 @@ changes and sets a `release-age` commit status on the PR:
   pending  something is too new (or has no date); the description says until when
 
 N comes from the PR's `release-age/<N>d` label, which renovate.json5 sets per
-update type. Renovate only auto-merges when all statuses are green, so a
-pending status holds the merge until a later run (see release-age.yml) flips it.
+update type.
+
+`release-age` is a required check on main, and Renovate turns on GitHub
+auto-merge for its PRs, so GitHub merges a PR the moment this status turns
+green. To keep merges to Renovate's Sunday window, a PR whose images are old
+enough stays pending outside Sunday 06:00-16:00 Asia/Jerusalem; release-age.yml
+re-checks open PRs every 30 minutes during the window. PRs labelled
+`manual-merge` (majors, Jellyfin minors) have no auto-merge, so they go green
+as soon as they are old enough. PRs not opened by Renovate pass at once.
 
 Release date of a new version = the earliest of:
   - the matching GitHub release in the image's source repo
@@ -31,6 +38,7 @@ import sys
 import urllib.error
 import urllib.parse
 import urllib.request
+from zoneinfo import ZoneInfo
 
 UTC = dt.timezone.utc
 STATUS_CONTEXT = "release-age"
@@ -38,6 +46,12 @@ LABEL_RE = re.compile(r"^release-age/(\d+)d$")
 IMAGE_RE = re.compile(r"^\s*image:\s*[\"']?([^\s\"'#]+)")
 # Dates before this are placeholders (reproducible builds set 1970 or 0001).
 OLDEST_REAL_DATE = dt.datetime(2015, 1, 1, tzinfo=UTC)
+RENOVATE_LOGIN = "renovate[bot]"
+MANUAL_LABEL = "manual-merge"
+# Merge window: keep in step with automergeSchedule in .github/renovate.json5.
+WINDOW_TZ = ZoneInfo("Asia/Jerusalem")
+WINDOW_WEEKDAY = 6  # Sunday (Monday is 0)
+WINDOW_HOURS = (6, 16)  # from 06:00 to before 16:00
 MANIFEST_TYPES = ", ".join([
     "application/vnd.oci.image.index.v1+json",
     "application/vnd.docker.distribution.manifest.list.v2+json",
@@ -282,8 +296,24 @@ def release_date(gh, reg, new_ref, old_ref):
     return min(found) if found else (None, "no release date found")
 
 
+def in_merge_window(now):
+    local = now.astimezone(WINDOW_TZ)
+    return local.weekday() == WINDOW_WEEKDAY and WINDOW_HOURS[0] <= local.hour < WINDOW_HOURS[1]
+
+
 def evaluate(gh, reg, pr, now, days_override=None):
     """(state, description) for one PR."""
+    if pr["user"]["login"] != RENOVATE_LOGIN:
+        return "success", "not a Renovate PR"
+    state, description = age_check(gh, reg, pr, now, days_override)
+    labels = [l["name"] for l in pr.get("labels", [])]
+    if state == "success" and MANUAL_LABEL not in labels and not in_merge_window(now):
+        return "pending", f"ready, waiting for the merge window (Sunday 06:00-16:00 Asia/Jerusalem): {description}"
+    return state, description
+
+
+def age_check(gh, reg, pr, now, days_override=None):
+    """(state, description) from the age of the images the PR brings in."""
     labels = [l["name"] for l in pr.get("labels", [])]
     days = [int(m.group(1)) for l in labels if (m := LABEL_RE.match(l))]
     days = days_override if days_override is not None else (max(days) if days else None)
@@ -327,7 +357,7 @@ def main():
     now = parse_time(args.now) if args.now else dt.datetime.now(UTC)
     if args.all:
         prs = [p for p in gh.pages(f"/repos/{args.repo}/pulls?state=open", max_pages=3)
-               if p["user"]["login"] == "renovate[bot]"]
+               if p["user"]["login"] == RENOVATE_LOGIN]
     else:
         prs = [gh.get(f"/repos/{args.repo}/pulls/{n}") for n in args.pr]
 
