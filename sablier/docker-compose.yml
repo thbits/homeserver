@@ -21,7 +21,7 @@ services:
     # a stop finished). No create/exec.
     # Filters the Docker API so a compromised sablier no longer gets full
     # (root-equivalent) control of the host. Only sablier may connect.
-    image: wollomatic/socket-proxy:1.12.0@sha256:a522d93fc041d15e79ce3179ffbfb74ceb3ca417133f74bb0ae3c0386bd103ca
+    image: wollomatic/socket-proxy:1.14.0@sha256:fead157c4de4092461267092be49c993c2e6dd296a54c89ed04b8c870016b045
     container_name: sablier-socket-proxy
     restart: unless-stopped
     user: "65534:${DOCKER_GID:-990}"  # nobody + the host's docker group (socket access)
