@@ -1,6 +1,6 @@
 services:
   sablier:
-    image: sablierapp/sablier:1.18.0@sha256:c00c8a01c8c809dd258a8b362ad8ba9a9227753fc9857ae7506fd427175e038c
+    image: sablierapp/sablier:1.22.1@sha256:6f2f55318ba7eeb2ad0dbfc555347d15ae3864cb152d684c0b261f6a769ee993
     container_name: sablier
     restart: unless-stopped
     depends_on:
