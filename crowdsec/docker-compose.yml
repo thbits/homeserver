@@ -28,7 +28,7 @@ services:
     # modelled on the old CrowdSec Metabase template, all provisioned from git
     # (crowdsec/grafana): no state, no accounts. Read-only for anonymous
     # visitors; access control is Authelia in front. Scaled to zero by Sablier.
-    image: grafana/grafana:13.4.0@sha256:0dcf4655bb133fe9f477dadc16c89b28d3da234b4598221ea693c391ac0d68b2
+    image: grafana/grafana:13.4.1@sha256:5733544633c2af3000acf7cb689848aaa9a87f8562d15e3f27b3f0f1341263a7
     container_name: crowdsec-dashboard
     restart: unless-stopped
     user: "472:${PGID}"   # grafana uid + servarr group: crowdsec.db is root:servarr 0640
