@@ -11,7 +11,7 @@ services:
 
   trawl:
     container_name: trawl
-    image: ghcr.io/germondai/trawl:1.13.0@sha256:00a6f2e8f8c566b437ce78f2df3ee0d29f01ba10a88df7e80474101e33969562
+    image: ghcr.io/germondai/trawl:1.13.0
     environment:
       - TZ=${TIMEZONE}
       - REDIS_URL=redis://trawl-redis:6379

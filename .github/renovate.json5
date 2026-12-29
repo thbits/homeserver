@@ -11,17 +11,13 @@
   automergeSchedule: [
     'after 6am and before 4pm on sunday',
   ],
-  // Don't push to PR branches outside the Sunday window: a newer version
-  // pushed midweek would restart its release-age wait.
+  // Don't push to PR branches outside the Sunday window: GitHub would merge them.
   updateNotScheduled: false,
   prHourlyLimit: 0,
   prConcurrentLimit: 0,
-  // GitHub merges the PRs, not Renovate: Renovate merges at most one PR per run,
-  // and the hosted app runs only every few hours. Renovate turns on GitHub
-  // auto-merge for each auto-merge PR, and GitHub merges it as soon as the
-  // required `release-age` check on main turns green
-  // (.github/workflows/release-age.yml). That check holds a PR until its images
-  // are old enough, and holds it outside the Sunday window too.
+  // GitHub merges the PRs, not Renovate: Renovate merges at most one PR per run.
+  // It turns on GitHub auto-merge when it opens a PR, and GitHub merges once the
+  // required `image-exists` check is green (.github/workflows/image-exists.yml).
   automergeType: 'pr',
   automergeStrategy: 'squash',
   platformAutomerge: true,
@@ -29,16 +25,17 @@
   // Rebasing every PR after each merge only resets its checks; PRs touch
   // separate files, so rebase only on a conflict.
   rebaseWhen: 'conflicted',
-  // Create branches only after minimumReleaseAge has passed, so the release-age
-  // 'pending' status check never blocks PR creation.
+  // Offer the newest version that is old enough, and skip the ones that are not:
+  // an app that releases every few days still updates every Sunday.
   internalChecksFilter: 'strict',
-  // Only Docker Hub exposes release timestamps (and not for repos with >1000
-  // tags). Since Renovate 42 the default (timestamp-required) holds every update
-  // without one forever. Let them through here: the `release-age` status check
-  // enforces the same waits for them.
-  minimumReleaseAgeBehaviour: 'timestamp-optional',
+  // An update without a release date is held forever, and shows on the
+  // Dependency Dashboard. Renovate gets dates from Docker Hub but not from
+  // ghcr.io or lscr.io: see the rules at the end.
+  minimumReleaseAgeBehaviour: 'timestamp-required',
   ignoreDeps: [
     'ghcr.io/elfhosted/newtarr',
+    // The project moved to ghcr.io/jakobbjelver/messer-swipe: no images here after 1.6.0.
+    'ghcr.io/m3sserstudi0s/swiparr',
   ],
   packageRules: [
     {
@@ -61,7 +58,6 @@
       ],
       minimumReleaseAge: '3 days',
       automerge: true,
-      addLabels: ['release-age/3d'],
     },
     {
       description: 'Minor updates: wait 7 days, then auto-merge.',
@@ -70,40 +66,93 @@
       ],
       minimumReleaseAge: '7 days',
       automerge: true,
-      addLabels: ['release-age/7d'],
     },
     {
-      description: 'Major updates: wait 30 days, then open a PR to merge manually. release-age (release_age.py) does not hold release-age/30d PRs to the Sunday window.',
+      description: 'Major updates: wait 30 days, then open a PR to merge manually.',
       matchUpdateTypes: [
         'major',
       ],
       minimumReleaseAge: '30 days',
       automerge: false,
-      addLabels: ['release-age/30d'],
     },
     {
-      description: 'linuxserver qbittorrent has a stale 20.04.1 tag (old base-image versioning); stay on the real 5.x line.',
+      description: 'A rebuild of a latest tag has no release date, so it cannot wait: take it on the next Sunday.',
+      matchCurrentValue: 'latest',
+      minimumReleaseAgeBehaviour: 'timestamp-optional',
+    },
+    {
+      description: 'linuxserver.io images: use the permanent per-build tags (4.0.20.3014-ls11), from Docker Hub because lscr.io gives no release dates. -lsNN is a build number, so the weekly rebuilds are patch updates with their own date.',
       matchPackageNames: [
-        'lscr.io/linuxserver/qbittorrent',
+        'linuxserver/**',
       ],
-      allowedVersions: '<6',
+      versioning: 'regex:^v?(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)(?:\\.\\d+)?(?:_v[\\d.]+)?-ls(?<build>\\d+)$',
+    },
+    {
+      description: 'linuxserver restarted the sonarr build numbers at 4.0.20: the old -ls329 is not newer than -ls11.',
+      matchPackageNames: [
+        'linuxserver/sonarr',
+      ],
+      allowedVersions: '!/^4\\.0\\.20\\.3014-ls3\\d\\d$/',
     },
     {
       description: 'linuxserver jellyfin tags look like 12.4ubu2604-ls62: ignore the ubuNNNN base suffix, treat -lsNN as a build number (build-only bumps are patch updates). Plain/legacy and nightly tags do not match and are ignored.',
       matchPackageNames: [
-        'lscr.io/linuxserver/jellyfin',
+        'linuxserver/jellyfin',
       ],
       versioning: 'regex:^(?<major>\\d+)\\.(?<minor>\\d+)(?:\\.(?<patch>\\d+))?(?:ubu\\d+)?-ls(?<build>\\d+)$',
     },
     {
-      description: 'Jellyfin minor releases (12.x) can carry DB migrations and lscr.io has no release timestamps (so minimumReleaseAge never applies): open a PR instead of auto-merging. linuxserver rebuilds (-lsNN, patch) still auto-merge.',
+      description: 'Jellyfin minor releases (12.x) can carry DB migrations: open a PR instead of auto-merging. linuxserver rebuilds (-lsNN, patch) still auto-merge.',
       matchPackageNames: [
-        'lscr.io/linuxserver/jellyfin',
+        'linuxserver/jellyfin',
       ],
       matchUpdateTypes: [
         'minor',
       ],
       automerge: false,
     },
+    {
+      description: 'ghcr.io gives no release dates, so use Docker Hub images where the app has them. These apps are only on ghcr.io: read versions and dates from the GitHub releases of the app. GitHub knows no image digests, so these images are pinned by version only. A new ghcr.io image needs a rule here.',
+      matchPackageNames: [
+        'ghcr.io/**',
+      ],
+      overrideDatasource: 'github-releases',
+      pinDigests: false,
+      extractVersion: '^v?(?<version>\\d+\\.\\d+\\.\\d+)(?:\\.\\d+)?$',
+    },
+    {
+      description: 'These image tags keep the v.',
+      matchPackageNames: [
+        'ghcr.io/autobrr/qui',
+      ],
+      extractVersion: '^(?<version>v\\d+\\.\\d+\\.\\d+)$',
+    },
+    {
+      matchPackageNames: ['ghcr.io/autobrr/qui'],
+      overridePackageName: 'autobrr/qui',
+    },
+    {
+      matchPackageNames: ['ghcr.io/germondai/trawl'],
+      overridePackageName: 'germondai/trawl',
+    },
+    {
+      matchPackageNames: ['ghcr.io/wg-easy/wg-easy'],
+      overridePackageName: 'wg-easy/wg-easy',
+    },
+    {
+      matchPackageNames: ['ghcr.io/vectorize-io/hindsight'],
+      overridePackageName: 'vectorize-io/hindsight',
+      overrideDatasource: 'custom.hindsight-slim',
+      extractVersion: '^(?<version>.+)$',
+    },
   ],
+  customDatasources: {
+    // GitHub releases with the image's -slim suffix added.
+    'hindsight-slim': {
+      defaultRegistryUrlTemplate: 'https://api.github.com/repos/vectorize-io/hindsight/releases?per_page=100',
+      transformTemplates: [
+        '{"releases": [$[prerelease = false].{"version": $substringAfter(tag_name, "v") & "-slim", "releaseTimestamp": published_at}]}',
+      ],
+    },
+  },
 }
