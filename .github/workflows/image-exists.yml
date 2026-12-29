@@ -1,0 +1,35 @@
+name: Image exists
+
+# Required check on main. Renovate reads versions of ghcr.io-only images
+# from GitHub releases, so check that the image itself was published before
+# GitHub auto-merges the PR. PRs that change no image pass.
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: image-exists-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  image-exists:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 2 # the merge commit and main, to diff them
+      - name: Look up every image the PR changes
+        run: |
+          set -euo pipefail
+          images=$(git diff -U0 HEAD^1 HEAD -- '*.yml' '*.yaml' | sed -nE "s/^\+ *image: *[\"']?([^\"' #]+).*/\1/p" | sort -u)
+          for image in $images; do
+            for try in 1 2 3; do
+              if docker manifest inspect "$image" > /dev/null; then echo "ok $image"; continue 2; fi
+              sleep $((try * 10))
+            done
+            echo "::error::$image not found"
+            exit 1
+          done
