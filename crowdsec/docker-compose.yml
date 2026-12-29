@@ -18,6 +18,8 @@ services:
       - ${CONFIGDIR}/crowdsec/config/acquis.yaml:/etc/crowdsec/acquis.yaml:ro
       # local scenario: Authelia login brute force from the Traefik access log
       - ${CONFIGDIR}/crowdsec/config/scenarios/homeserver-authelia-bf.yaml:/etc/crowdsec/scenarios/homeserver-authelia-bf.yaml:ro
+      # local whitelist: requests that passed the Authelia login
+      - ${CONFIGDIR}/crowdsec/config/parsers/homeserver-logged-in-whitelist.yaml:/etc/crowdsec/parsers/s02-enrich/homeserver-logged-in-whitelist.yaml:ro
       - ${DATADIR}/crowdsec/data:/var/lib/crowdsec/data
       - ${DATADIR}/traefik/logs:/var/log/traefik:ro
     networks:

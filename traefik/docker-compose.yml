@@ -23,6 +23,12 @@ services:
       - traefik.http.middlewares.crowdsec-bouncer.plugin.bouncer.enabled=true
       - traefik.http.middlewares.crowdsec-bouncer.plugin.bouncer.CrowdsecLapiKey=${CROWDSEC_BOUNCER_KEY}
       - traefik.http.middlewares.crowdsec-bouncer.plugin.bouncer.CrowdsecLapiHost=crowdsec:8080
+      # Keep the ban list in memory, refreshed every 60s. The default (live) asks
+      # CrowdSec about each visitor and answers 403 if that times out, e.g. during a
+      # deploy; CrowdSec then banned the visitor for those 403s. -1: if CrowdSec is
+      # down, keep using the last list instead of blocking everyone.
+      - traefik.http.middlewares.crowdsec-bouncer.plugin.bouncer.CrowdsecMode=stream
+      - traefik.http.middlewares.crowdsec-bouncer.plugin.bouncer.UpdateMaxFailure=-1
       # AppSec (WAF): every request is also checked by CrowdSec's AppSec engine.
       # If CrowdSec is unreachable (e.g. restarting), let requests through rather
       # than taking every site down; normal ban decisions still apply.
