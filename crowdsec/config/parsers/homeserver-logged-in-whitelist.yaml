@@ -1,0 +1,27 @@
+# Don't count a logged-in user's requests as scanning or crawling.
+#
+# Opening Lawn Radio (~150 files at once) or leaving a Homepage tab open got the
+# home IP banned by http-crawl-non_statics and http-probing.
+#
+# On these routers Authelia requires a login for every path, so a request that
+# got an answer from the app itself (OriginStatus) comes from a logged-in user.
+# Anything stopped earlier (login redirect, 401, ban, WAF, geoblock) has
+# OriginStatus 0 and still counts.
+#
+# Leave out routers that are public or have an Authelia bypass rule: authelia,
+# jellyfin, seerr, swiparr, n8n, paperless. A router missing here is only
+# stricter, never less safe.
+name: homeserver/logged-in-whitelist
+description: "Ignore requests that passed the Authelia login and reached the app"
+filter: "evt.Meta.log_type == 'http_access-log' && evt.Unmarshaled.traefik != nil"
+whitelist:
+  reason: "logged in through Authelia"
+  expression:
+    - >-
+      (evt.Unmarshaled.traefik.OriginStatus ?? 0) > 0 &&
+      evt.Unmarshaled.traefik.RouterName in [
+      'backrest@docker', 'bazarr@docker', 'crowdsec-dashboard@docker', 'hindsight@docker',
+      'homepage@docker', 'joal@docker', 'lawn-radio@docker', 'maintainerr@docker',
+      'newtarr@docker', 'pihole@docker', 'prowlarr@docker', 'qbittorrent@docker',
+      'qui@docker', 'radarr@docker', 'sonarr@docker', 'syncthing@docker',
+      'traefik@docker', 'unmanic@docker', 'wg-easy@docker']
